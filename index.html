@@ -200,7 +200,7 @@ document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
 
 // games
 document.querySelectorAll('.game[data-game]').forEach((b) => b.onclick = () => {
-  $('iframe').src = b.dataset.game; $('frame').classList.add('on'); haptic();
+  $('iframe').src = b.dataset.game + '?v=' + Date.now(); $('frame').classList.add('on'); haptic();
 });
 $('close').onclick = () => { $('frame').classList.remove('on'); $('iframe').src = 'about:blank'; };
 
