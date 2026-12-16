@@ -377,6 +377,22 @@ async function load(pin) {
 
 // цифри вантажаться, тільки коли відкрили вкладку
 document.querySelector('[data-tab="stats"]').addEventListener('click', () => { if (!S && !loading) load(); });
+
+// ігри просять рейтинг через головну сторінку, бо тільки тут є дані Telegram
+const API_BASE = 'https://jdtznuurfjgqhxcffpmn.supabase.co/functions/v1/report-bot';
+window.addEventListener('message', async (e) => {
+  const d = e.data || {};
+  if (d.type !== 'rating' || !e.source) return;
+  let res = { top: [] };
+  try {
+    const initData = tg && tg.initData;
+    if (!initData) throw new Error('no tg');
+    const q = d.kind === 'score' ? `?score&game=${encodeURIComponent(d.game)}` : `?top&game=${encodeURIComponent(d.game)}`;
+    const r = await fetch(API_BASE + q, { method: 'POST', headers: { 'x-init-data': initData, 'content-type': 'application/json' }, body: JSON.stringify({ score: d.score || 0 }) });
+    res = await r.json();
+  } catch (err) { res = { top: [], error: String(err) }; }
+  e.source.postMessage({ type: 'rating', id: d.id, ...res }, '*');
+});
 </script>
 </body>
 </html>

@@ -159,6 +159,7 @@ h1 span{color:var(--pipe)}
 .stats b{color:var(--pipe)}
 .verdict{font:12.5px/1.5 'JetBrains Mono',monospace;color:var(--muted);text-align:center;margin-bottom:auto}
 </style>
+<script src="../rating.js"></script>
 </head>
 <body>
 <div class="app">
@@ -174,7 +175,8 @@ h1 span{color:var(--pipe)}
       Дуденко ходить по службі. Поки він в іншій кімнаті, <b>пробирайся і готуй сюрпризи</b> 🪑🫖🪣. Прийде і отримає своє. А як задрімає в кабінеті, заведи йому будильник ⏰<br>
       Чим він зліший, тим швидше бігає і тим частіше <b>передумує</b>. Кімната, куди він іде, <b style="color:#ff5a4e">блимає червоним</b>. Впіймає, і пиши пояснювальну.
     </div>
-    <button class="go" id="goBtn">Почати зміну</button>
+    <div id="topStart"></div>
+<button class="go" id="goBtn">Почати зміну</button>
   </section>
 
   <section class="screen" id="game">
@@ -202,7 +204,8 @@ h1 span{color:var(--pipe)}
     <div class="log" id="log"></div>
     <div class="stats" id="stats"></div>
     <p class="verdict" id="verdict"></p>
-    <button class="go" id="againBtn">Ще раз</button>
+    <div id="topEnd"></div>
+<button class="go" id="againBtn">Ще раз</button>
     <button class="ghost" id="backBtn">На головну</button>
   </section>
 
@@ -601,6 +604,7 @@ function finish() {
   zoom(0, false);
   const best = Math.max(st.score, Number(store.get('dud_best') || 0));
   store.set('dud_best', best);
+  Rating.submit('dudenko', st.score).then((r) => Rating.render(document.getElementById('topEnd'), r));
   const mad = st.rage >= 100;
   $('endTitle').textContent = mad ? 'Дуденко пішов писати службову 😤' : st.lives <= 0 ? 'Тебе спалили 😬' : 'Зміна закінчилась';
   $('rank').textContent = st.score >= 2500 ? '🏆 Легенда служби ВБГО' : st.score >= 1500 ? 'Майстер капостей' : st.score >= 700 ? 'Слюсар-пакосник' : 'Стажер';
@@ -627,6 +631,8 @@ $('goBtn').onclick = start;
 $('againBtn').onclick = start;
 $('backBtn').onclick = () => show('start');
 window.addEventListener('resize', () => { if (st && !st.over && roomEls) { sizeDud(); placeDud(st.walking ? st.next : st.dud, true); } });
+
+Rating.load('dudenko').then((r) => Rating.render(document.getElementById('topStart'), r, '🏆 Топ служби', 3));
 </script>
 </body>
 </html>

@@ -84,6 +84,7 @@ h1 span{color:var(--pipe)}
 .ghost{background:none;border:2px solid var(--line);color:var(--text);border-radius:14px;padding:14px;
   font:500 14px Unbounded,sans-serif;margin-top:10px;cursor:pointer}
 </style>
+<script src="../rating.js"></script>
 </head>
 <body>
 <div class="app">
@@ -96,7 +97,8 @@ h1 span{color:var(--pipe)}
     <div class="legend">
       <span>💨 витік</span><span>📋 заявка ТО</span><span>🚪 перенос, не чіпай</span>
     </div>
-    <button class="go" id="goBtn">На виклик</button>
+    <div id="topStart"></div>
+<button class="go" id="goBtn">На виклик</button>
   </section>
 
   <section class="screen" id="game">
@@ -118,7 +120,8 @@ h1 span{color:var(--pipe)}
     <h2 id="endTitle"></h2>
     <div class="stats" id="stats"></div>
     <p class="verdict" id="verdict"></p>
-    <button class="go" id="againBtn">Ще зміну</button>
+    <div id="topEnd"></div>
+<button class="go" id="againBtn">Ще зміну</button>
     <button class="ghost" id="crewBtn">Інший слюсар</button>
   </section>
 
@@ -292,6 +295,7 @@ function finish(){
   st.over = true; cancelAnimationFrame(loop);
   const best = Math.max(st.score, Number(store.get('obhid_best') || 0));
   store.set('obhid_best', best);
+  Rating.submit('obhid', st.score).then((r) => Rating.render(document.getElementById('topEnd'), r));
   const survived = st.lives > 0;
   $('endTitle').textContent = survived ? 'Ділянка ціла' : 'Аварійна бригада вже їде';
   $('stats').innerHTML = `
@@ -315,6 +319,8 @@ $('againBtn').onclick = start;
 $('crewBtn').onclick = () => { renderCrew(); show('start'); };
 window.addEventListener('resize', () => { if ($('game').classList.contains('on')) drawPipes(); });
 renderCrew();
+
+Rating.load('obhid').then((r) => Rating.render(document.getElementById('topStart'), r, '🏆 Топ служби', 3));
 </script>
 </body>
 </html>
