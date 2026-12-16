@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ВБГО</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:#12161c; --panel:#1b2129; --panel-2:#222a34; --line:#2a323d;
+  --text:#e9edf2; --muted:#8b96a5; --faint:#5d6876;
+  --accent:#f2c230; --accent-d:#b98d12; --accent-ink:#1a1405;
+  --bar:#f2c230; --bar-dim:#4a4127;
+}
+:root[data-theme="light"]{
+  --bg:#f3f1ea; --panel:#ffffff; --panel-2:#f7f5ef; --line:#e3ded0;
+  --text:#1c1f24; --muted:#6c727c; --faint:#a3a7ad;
+  --accent:#d9a400; --accent-d:#a67c00; --accent-ink:#1a1405;
+  --bar:#c99700; --bar-dim:#ece2c2;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Unbounded,system-ui,sans-serif}
+body{min-height:100vh}
+.app{max-width:520px;margin:0 auto;padding:14px 16px 40px}
+.mono{font-family:'JetBrains Mono',monospace}
+
+header{display:flex;align-items:center;justify-content:space-between;margin:4px 0 14px}
+.brand{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.brand b{color:var(--accent);font-weight:700}
+.tabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px}
+.tabs button{border:0;background:none;color:var(--muted);font:600 12px Unbounded,sans-serif;padding:8px 12px;border-radius:9px;cursor:pointer}
+.tabs button.on{background:var(--accent);color:var(--accent-ink)}
+
+.view{display:none}.view.on{display:block}
+
+/* hero */
+.hero{padding:6px 0 18px}
+.hero .label{font:600 11px 'JetBrains Mono',monospace;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.hero .num{font-size:64px;font-weight:800;line-height:1;margin:8px 0 6px;letter-spacing:-.02em}
+.hero .num small{font-size:20px;color:var(--accent);margin-left:6px}
+.hero .sub{font:12px 'JetBrains Mono',monospace;color:var(--muted)}
+
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 16px;padding:0 16px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--text);
+  font:600 11.5px 'JetBrains Mono',monospace;padding:8px 12px;border-radius:20px;cursor:pointer}
+.chip.on{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:22px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.tile .v{font-size:26px;font-weight:700;line-height:1.1}
+.tile .k{font:11px 'JetBrains Mono',monospace;color:var(--muted);margin-top:4px}
+
+h2{font-size:14px;margin:0 0 4px;font-weight:700}
+.hint{font:11px 'JetBrains Mono',monospace;color:var(--muted);margin:0 0 12px}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 14px 14px;margin-bottom:14px}
+
+/* month chart */
+.chart{position:relative;height:170px;display:flex;align-items:flex-end;gap:2px;padding-top:26px;border-bottom:1px solid var(--line)}
+.col{flex:1;height:100%;display:flex;align-items:flex-end;cursor:pointer;position:relative}
+.col .b{width:100%;background:var(--bar);border-radius:4px 4px 0 0;min-height:2px;transition:background .15s}
+.chart.has-sel .col:not(.sel) .b{background:var(--bar-dim)}
+.col .tip{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);
+  font:700 11px 'JetBrains Mono',monospace;white-space:nowrap;color:var(--text);display:none}
+.col.sel .tip,.col:hover .tip{display:block}
+.xaxis{display:flex;gap:2px;margin-top:6px}
+.xaxis span{flex:1;text-align:center;font:10px 'JetBrains Mono',monospace;color:var(--muted)}
+
+/* team */
+.metric{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.row{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}
+.row:first-of-type{border-top:0}
+.row .rank{font:700 12px 'JetBrains Mono',monospace;color:var(--muted);text-align:right}
+.row.top .rank{color:var(--accent)}
+.row .name{font-size:13px;font-weight:600}
+.row .track{height:6px;background:var(--panel-2);border-radius:3px;margin-top:6px;overflow:hidden}
+.row .fill{height:100%;background:var(--bar);border-radius:3px}
+.row .val{font:700 15px 'JetBrains Mono',monospace}
+.row .more{grid-column:2/4;display:none;font:11.5px/1.7 'JetBrains Mono',monospace;color:var(--muted);padding-top:2px}
+.row.open .more{display:block}
+.more b{color:var(--text)}
+
+.records{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rec{background:var(--panel-2);border-radius:12px;padding:12px}
+.rec .v{font-size:20px;font-weight:700}
+.rec .k{font:11px 'JetBrains Mono',monospace;color:var(--muted);margin-top:3px;line-height:1.4}
+
+.state{padding:60px 10px;text-align:center;color:var(--muted);font:13px/1.6 'JetBrains Mono',monospace}
+.state b{display:block;color:var(--text);font:700 18px Unbounded,sans-serif;margin-bottom:8px}
+
+/* games */
+.games{display:grid;gap:10px}
+.game{display:flex;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;cursor:pointer;color:var(--text);text-align:left;font:inherit;width:100%}
+.game .ico{width:54px;height:54px;border-radius:14px;background:var(--panel-2);display:flex;align-items:center;justify-content:center;font-size:28px;flex:none}
+.game b{display:block;font-size:15px}
+.game small{display:block;font:11.5px/1.4 'JetBrains Mono',monospace;color:var(--muted);margin-top:4px}
+.game[disabled]{opacity:.55;cursor:default}
+.frame{position:fixed;inset:0;background:var(--bg);z-index:10;display:none}
+.frame.on{display:block}
+.frame iframe{border:0;width:100%;height:100%}
+.close{position:fixed;top:12px;right:12px;z-index:11;display:none;border:0;background:var(--panel);color:var(--text);
+  width:38px;height:38px;border-radius:50%;font-size:18px;cursor:pointer}
+.frame.on + .close{display:block}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">Газмережі · <b>ВБГО</b></div>
+    <nav class="tabs">
+      <button class="on" data-tab="stats">Цифри</button>
+      <button data-tab="games">Ігри</button>
+    </nav>
+  </header>
+
+  <div class="view on" id="stats">
+    <div class="state" id="state"><b>Петрович рахує…</b>зачекай секунду</div>
+    <div id="content" hidden>
+      <div class="hero">
+        <div class="label" id="heroLabel">ТО фіз. осіб за весь час</div>
+        <div class="num" id="heroNum">0</div>
+        <div class="sub" id="heroSub"></div>
+      </div>
+
+      <div class="chips" id="periods"></div>
+      <div class="tiles" id="tiles"></div>
+
+      <section class="card">
+        <h2>ТО по місяцях</h2>
+        <p class="hint">Тисни на стовпчик, щоб побачити місяць</p>
+        <div class="chart" id="chart"></div>
+        <div class="xaxis" id="xaxis"></div>
+      </section>
+
+      <section class="card">
+        <h2>Бригада</h2>
+        <p class="hint">Тисни на прізвище, щоб розгорнути</p>
+        <div class="metric" id="metric"></div>
+        <div id="team"></div>
+      </section>
+
+      <section class="card">
+        <h2 style="margin-bottom:12px">Рекорди</h2>
+        <div class="records" id="records"></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="view" id="games">
+    <div class="games">
+      <button class="game" data-game="obhid/">
+        <span class="ico">🔧</span>
+        <span><b>Обхід</b><small>Закручуй витоки, закривай заявки ТО і не ломись на переноси</small></span>
+      </button>
+      <button class="game" disabled>
+        <span class="ico">😤</span>
+        <span><b>Дістань Дуденка</b><small>Скоро. Петрович уже точить ключ</small></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="frame" id="frame"><iframe id="iframe" title="Гра"></iframe></div>
+<button class="close" id="close" aria-label="Закрити">✕</button>
+
+<script>
+const API = 'https://jdtznuurfjgqhxcffpmn.supabase.co/functions/v1/report-bot?stats';
+const MONTHS = ['січ','лют','бер','кві','тра','чер','лип','сер','вер','жов','лис','гру'];
+const MONTHS_FULL = ['січень','лютий','березень','квітень','травень','червень','липень','серпень','вересень','жовтень','листопад','грудень'];
+const TILE_ORDER = ['Заявки','Відновлення','Пуск ПГ','Пуск ОК','Пуск стояка','Припинення','Опломбування','Укладання договорів'];
+const METRICS = ['ТО','Заявки','Пуск ПГ','Пуск ОК','Відновлення'];
+
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) {
+  try {
+    tg.ready(); tg.expand();
+    if (tg.colorScheme === 'light') document.documentElement.dataset.theme = 'light';
+    tg.setHeaderColor && tg.setHeaderColor(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+    tg.setBackgroundColor && tg.setBackgroundColor(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+  } catch (e) {}
+}
+const haptic = () => { try { tg && tg.HapticFeedback && tg.HapticFeedback.selectionChanged(); } catch (e) {} };
+
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => Number(n || 0).toLocaleString('uk-UA');
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const monthName = (m) => MONTHS_FULL[Number(m.slice(5)) - 1] + ' ' + m.slice(0, 4);
+const dateUa = (d) => d.slice(8) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4);
+
+let S = null, period = 'all', metric = 'ТО';
+
+// tabs
+document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === b.dataset.tab));
+  haptic();
+});
+
+// games
+document.querySelectorAll('.game[data-game]').forEach((b) => b.onclick = () => {
+  $('iframe').src = b.dataset.game; $('frame').classList.add('on'); haptic();
+});
+$('close').onclick = () => { $('frame').classList.remove('on'); $('iframe').src = 'about:blank'; };
+
+function totalsFor(p) {
+  if (p === 'all') return S.total;
+  return S.months[p] || {};
+}
+
+function render() {
+  const t = totalsFor(period);
+  const isAll = period === 'all';
+  $('heroLabel').textContent = isAll ? 'ТО фіз. осіб за весь час' : 'ТО за ' + monthName(period);
+  $('heroNum').innerHTML = fmt(t['ТО']) + '<small>ТО</small>';
+  const daysIn = isAll ? S.days : S.daily.filter((d) => d.day.startsWith(period)).length;
+  $('heroSub').textContent = isAll
+    ? `з ${dateUa(S.since)} · ${S.days} робочих днів`
+    : `${daysIn} робочих днів · в середньому ${fmt(Math.round((t['ТО'] || 0) / Math.max(daysIn, 1)))} ТО на день`;
+
+  // periods
+  const months = Object.keys(S.months).sort().reverse();
+  $('periods').innerHTML = [['all', 'Весь час'], ...months.map((m) => [m, MONTHS_FULL[Number(m.slice(5)) - 1] + (m.slice(0, 4) !== String(new Date().getFullYear()) ? ' ' + m.slice(2, 4) : '')])]
+    .map(([k, l]) => `<button class="chip ${k === period ? 'on' : ''}" data-p="${k}">${l}</button>`).join('');
+  $('periods').querySelectorAll('.chip').forEach((c) => c.onclick = () => { period = c.dataset.p; haptic(); render(); });
+
+  // tiles
+  const keys = TILE_ORDER.filter((k) => t[k]).concat(Object.keys(t).filter((k) => !TILE_ORDER.includes(k) && k !== 'ТО' && t[k] >= 5));
+  $('tiles').innerHTML = keys.slice(0, 8).map((k) => `<div class="tile"><div class="v">${fmt(t[k])}</div><div class="k">${esc(k)}</div></div>`).join('');
+
+  // month chart (chronological)
+  const asc = Object.keys(S.months).sort();
+  const max = Math.max(1, ...asc.map((m) => S.months[m]['ТО'] || 0));
+  $('chart').classList.toggle('has-sel', !isAll);
+  $('chart').innerHTML = asc.map((m) => {
+    const v = S.months[m]['ТО'] || 0;
+    return `<div class="col ${m === period ? 'sel' : ''}" data-m="${m}"><span class="tip">${fmt(v)}</span><div class="b" style="height:${(v / max) * 100}%"></div></div>`;
+  }).join('');
+  $('xaxis').innerHTML = asc.map((m) => `<span>${MONTHS[Number(m.slice(5)) - 1]}</span>`).join('');
+  $('chart').querySelectorAll('.col').forEach((c) => c.onclick = () => {
+    period = period === c.dataset.m ? 'all' : c.dataset.m; haptic(); render();
+  });
+
+  // team
+  $('metric').innerHTML = METRICS.filter((m) => t[m]).map((m) => `<button class="chip ${m === metric ? 'on' : ''}" data-m="${m}">${m}</button>`).join('');
+  $('metric').querySelectorAll('.chip').forEach((c) => c.onclick = () => { metric = c.dataset.m; haptic(); render(); });
+  const team = S.team
+    .map((p) => ({ ...p, w: isAll ? p.work : (p.months[period] || {}) }))
+    .filter((p) => (p.w[metric] || 0) > 0)
+    .sort((a, b) => (b.w[metric] || 0) - (a.w[metric] || 0));
+  const tmax = Math.max(1, ...team.map((p) => p.w[metric] || 0));
+  $('team').innerHTML = team.length ? team.map((p, i) => {
+    const details = Object.entries(p.w).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k)}: <b>${fmt(v)}</b>`).join(' · ');
+    return `<div class="row ${i < 3 ? 'top' : ''}">
+      <span class="rank">${i + 1}</span>
+      <div><div class="name">${esc(p.name)}</div><div class="track"><div class="fill" style="width:${((p.w[metric] || 0) / tmax) * 100}%"></div></div></div>
+      <span class="val">${fmt(p.w[metric])}</span>
+      <div class="more">${details}${isAll ? `<br>робочих днів у звітах: <b>${p.days}</b>` : ''}</div>
+    </div>`;
+  }).join('') : `<p class="hint">За цей період немає даних</p>`;
+  $('team').querySelectorAll('.row').forEach((r) => r.onclick = () => { r.classList.toggle('open'); haptic(); });
+
+  // records
+  const days = isAll ? S.daily : S.daily.filter((d) => d.day.startsWith(period));
+  const bestTo = days.reduce((a, d) => (d.to > (a ? a.to : -1) ? d : a), null);
+  const bestZ = days.reduce((a, d) => (d.zayavky > (a ? a.zayavky : -1) ? d : a), null);
+  const bestMonth = Object.entries(S.months).sort((a, b) => (b[1]['ТО'] || 0) - (a[1]['ТО'] || 0))[0];
+  const leader = S.team.slice().sort((a, b) => (b.work['ТО'] || 0) - (a.work['ТО'] || 0))[0];
+  const recs = [
+    bestTo && [fmt(bestTo.to) + ' ТО', 'найкращий день<br>' + dateUa(bestTo.day)],
+    bestZ && bestZ.zayavky && [fmt(bestZ.zayavky) + ' заявок', 'найбільше за день<br>' + dateUa(bestZ.day)],
+    isAll && bestMonth && [fmt(bestMonth[1]['ТО']) + ' ТО', 'найкращий місяць<br>' + monthName(bestMonth[0])],
+    isAll && leader && [esc(leader.name), 'лідер по ТО<br>' + fmt(leader.work['ТО']) + ' за весь час'],
+  ].filter(Boolean);
+  $('records').innerHTML = recs.map(([v, k]) => `<div class="rec"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
+}
+
+async function load() {
+  const initData = tg && tg.initData;
+  if (!initData) {
+    $('state').innerHTML = '<b>Відкрий через Петровича</b>Цифри видно тільки учасникам групи, тому застосунок працює всередині Telegram';
+    return;
+  }
+  try {
+    const r = await fetch(API, { method: 'POST', headers: { 'x-init-data': initData } });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || r.status);
+    if (!data.days) {
+      $('state').innerHTML = '<b>Ще порожньо</b>Петрович ще розбирає звіти. Загляни трохи пізніше';
+      return;
+    }
+    S = data;
+    $('state').hidden = true; $('content').hidden = false;
+    render();
+  } catch (e) {
+    $('state').innerHTML = '<b>Не вийшло</b>' + esc(e.message || e);
+  }
+}
+load();
+</script>
+</body>
+</html>
