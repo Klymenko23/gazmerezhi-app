@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Дуденко Джамп</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#12161c;--panel:#1b2129;--line:#2a323d;--text:#e9edf2;--muted:#8b96a5;--pipe:#f2c230;--pipe-d:#b98d12;--bad:#ff5a4e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Unbounded,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;top:10px;left:0;right:0;display:flex;justify-content:space-between;padding:0 16px;pointer-events:none;z-index:2}
+.hud b{font:800 26px 'JetBrains Mono',monospace;text-shadow:0 2px 0 #000}
+.hud small{display:block;font:600 9.5px 'JetBrains Mono',monospace;color:var(--muted);letter-spacing:.1em}
+.overlay{position:fixed;inset:0;z-index:3;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px;text-align:center;background:rgba(12,15,20,.82);backdrop-filter:blur(3px)}
+.overlay.on{display:flex}
+h1{font-size:34px;line-height:1;margin:0;font-weight:900}
+h1 span{color:var(--pipe)}
+.kicker{font:600 10.5px 'JetBrains Mono',monospace;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin-bottom:10px}
+.hero{height:34vh;margin:14px 0;animation:hop .7s cubic-bezier(.3,0,.6,1) infinite alternate}
+@keyframes hop{from{transform:translateY(0) scale(1.03,.97)}to{transform:translateY(-26px)}}
+.rules{font:12px/1.6 'JetBrains Mono',monospace;color:var(--muted);background:var(--panel);border-radius:14px;padding:12px 14px;margin-bottom:14px;text-align:left;max-width:420px}
+.rules b{color:var(--text)}
+.go{width:100%;max-width:420px;background:var(--pipe);color:#1a1405;border:0;border-radius:14px;padding:17px;font:800 16px Unbounded,sans-serif;cursor:pointer;box-shadow:0 5px 0 var(--pipe-d)}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--pipe-d)}
+.stats{background:var(--panel);border-radius:14px;padding:10px 16px;margin:14px 0;font:13px/2 'JetBrains Mono',monospace;width:100%;max-width:420px}
+.stats div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line)}
+.stats div:last-child{border:0}
+.stats b{color:var(--pipe)}
+.end h2{font-size:26px;margin:0 0 6px}
+.verdict{font:12.5px/1.5 'JetBrains Mono',monospace;color:var(--muted);margin:0 0 14px;max-width:420px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="hud" hidden>
+  <div><small>ПОВЕРХ</small><b id="floor">0</b></div>
+  <div style="text-align:right"><small>🔧 КЛЮЧІ</small><b id="keys">0</b></div>
+</div>
+
+<div class="overlay on" id="start">
+  <div class="kicker">Служба ВБГО · Чернігів</div>
+  <h1>Дуденко <span>Джамп</span></h1>
+  <img class="hero" src="../dudenko/dudenko.png" alt="Дуденко">
+  <div class="rules">
+    Дуденко лізе на дах перевіряти стояк. <b>Тримай палець зліва або справа</b>, щоб керувати.<br>
+    🟨 труба тримає · 🟫 іржава ламається · 🧯 балон підкидує вгору<br>
+    Збирай 🔧 і тікай від 🐕 абонентського собаки.
+  </div>
+  <button class="go" id="goBtn">Стрибати</button>
+</div>
+
+<div class="overlay end" id="end">
+  <h2 id="endTitle">Дуденко впав</h2>
+  <img class="hero" src="../dudenko/dudenko.png" alt="" style="height:22vh;animation:none;transform:rotate(-90deg)">
+  <div class="stats" id="stats"></div>
+  <p class="verdict" id="verdict"></p>
+  <button class="go" id="againBtn">Ще раз</button>
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { try { tg.ready(); tg.expand(); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} }
+const haptic = (t) => { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(t); } catch (e) {} };
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+let ac = null;
+function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ac && ac.state === 'suspended') ac.resume(); return ac; }
+function tone(f1, f2, dur, type = 'sine', vol = .12) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(f2, 1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .02);
+}
+const SFX = {
+  jump: () => tone(300, 620, .12, 'square', .05),
+  spring: () => tone(200, 1200, .35, 'sine', .15),
+  crack: () => tone(160, 60, .2, 'sawtooth', .1),
+  key: () => { tone(1200, 1200, .06, 'triangle', .1); setTimeout(() => tone(1600, 1600, .08, 'triangle', .1), 60); },
+  bark: () => { tone(420, 220, .12, 'sawtooth', .15); setTimeout(() => tone(420, 200, .12, 'sawtooth', .15), 150); },
+  fall: () => tone(600, 80, .8, 'sawtooth', .12),
+};
+
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+let W, H, DPR;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  c.width = W * DPR; c.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+resize(); window.addEventListener('resize', resize);
+
+const img = new Image(); img.src = '../dudenko/dudenko.png';
+const PW = 72, PH = 14;
+let S, raf, input = 0;
+
+const SAYS = ['Ох, мої коліна', 'Хто тут так високо газ провів?!', 'Зая, я на даху!', 'Де той стояк?', 'Не дивіться вниз!', 'Тримайся, Дуденко!'];
+
+function platform(y, lvl) {
+  const r = Math.random();
+  const kind = lvl > 15 && r < .14 ? 'rust' : lvl > 30 && r < .26 ? 'move' : 'pipe';
+  const p = { x: Math.random() * (W - PW), y, kind, vx: kind === 'move' ? (Math.random() < .5 ? -1 : 1) * (1 + Math.random()) : 0, broken: false, spring: false, key: false, dog: false };
+  if (kind === 'pipe' && Math.random() < .08) p.spring = true;
+  else if (Math.random() < .22) p.key = true;
+  if (lvl > 20 && kind === 'pipe' && !p.spring && Math.random() < .06) { p.dog = true; p.key = false; p.dogX = p.x + 10; p.dogV = 1.2; }
+  return p;
+}
+
+function start() {
+  audio();
+  document.getElementById('start').classList.remove('on');
+  document.getElementById('end').classList.remove('on');
+  document.getElementById('hud').hidden = false;
+  const pw = Math.min(64, W * .16);
+  S = { x: W / 2 - pw / 2, y: H - 160, vx: 0, vy: -11, w: pw, h: pw * 593 / 300, face: 1, cam: 0, max: 0, keys: 0, plats: [], over: false, say: null, sayT: 0, lastSay: 0, parts: [] };
+  let y = H - 40;
+  S.plats.push({ x: W / 2 - PW / 2, y, kind: 'pipe', vx: 0 });
+  for (let i = 0; i < 14; i++) { y -= 60 + Math.random() * 30; S.plats.push(platform(y, 0)); }
+  cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop);
+}
+
+function speak(t) { S.say = t; S.sayT = 1.8; }
+
+let last = 0;
+function loop(now) {
+  const dt = Math.min(2, (now - last) / 16.67); last = now;
+  update(dt); draw();
+  if (!S.over) raf = requestAnimationFrame(loop);
+}
+
+function update(dt) {
+  const g = .38, floor = Math.floor(S.max / 40);
+  S.vx += (input * 0.9 - S.vx * 0.12) * dt;
+  if (input) S.face = input;
+  S.x += S.vx * dt;
+  if (S.x > W) S.x = -S.w; if (S.x < -S.w) S.x = W;
+  S.vy += g * dt; S.y += S.vy * dt;
+
+  for (const p of S.plats) {
+    if (p.kind === 'move') { p.x += p.vx * dt; if (p.x < 0 || p.x > W - PW) p.vx *= -1; }
+    if (p.dog) { p.dogX += p.dogV * dt; if (p.dogX < p.x - 4 || p.dogX > p.x + PW - 22) p.dogV *= -1; }
+    if (p.broken) { p.y += 6 * dt; continue; }
+    const feet = S.y + S.h;
+    if (S.vy > 0 && feet >= p.y && feet - S.vy * dt <= p.y + 4 && S.x + S.w * .78 > p.x && S.x + S.w * .22 < p.x + PW) {
+      if (p.kind === 'rust') { p.broken = true; SFX.crack(); haptic('light'); burst(p.x + PW / 2, p.y, ['🟫', '💥'], 6); continue; }
+      if (p.spring && Math.abs(S.x + S.w / 2 - (p.x + PW / 2)) < 26) { S.vy = -21; SFX.spring(); haptic('heavy'); burst(p.x + PW / 2, p.y, ['💨', '💨', '✨'], 8); speak(rnd(['ВЖУУУХ!', 'Ооо-о-о!', 'Мама!'])); }
+      else { S.vy = -11.5; SFX.jump(); }
+    }
+    if (p.key && !p.got && Math.abs(S.x + S.w / 2 - (p.x + PW / 2)) < 30 && Math.abs(S.y + S.h * .5 - (p.y - 20)) < S.h * .55) {
+      p.got = true; S.keys++; SFX.key(); haptic('light'); burst(p.x + PW / 2, p.y - 20, ['🔧', '✨'], 5);
+    }
+    if (p.dog && Math.abs(S.x + S.w / 2 - (p.dogX + 11)) < S.w * .45 && Math.abs(S.y + S.h - p.y) < 30 && S.vy > -2) {
+      if (S.vy > 0 && S.y + S.h < p.y + 6) { p.dog = false; S.vy = -13; SFX.bark(); burst(p.dogX, p.y - 10, ['🐕', '💫'], 6); speak('Фу! Сидіти!'); S.keys += 3; }
+      else { SFX.bark(); haptic('heavy'); speak('Він мене вкусив!'); S.vy = 6; p.dog = false; }
+    }
+  }
+
+  // camera
+  const top = H * .38;
+  if (S.y < top) {
+    const d = top - S.y; S.y = top; S.cam += d;
+    for (const p of S.plats) p.y += d;
+    for (const q of S.parts) q.y += d;
+  }
+  S.max = Math.max(S.max, S.cam);
+  S.plats = S.plats.filter((p) => p.y < H + 40);
+  let highest = Math.min(...S.plats.map((p) => p.y));
+  const lvl = Math.floor(S.max / 40);
+  const gap = Math.min(125, 62 + lvl * .9);
+  while (highest > -60) { highest -= gap * (.75 + Math.random() * .4); S.plats.push(platform(highest, lvl)); }
+
+  S.parts = S.parts.filter((q) => (q.t -= dt / 60) > 0);
+  for (const q of S.parts) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += .25 * dt; }
+
+  S.sayT -= dt / 60;
+  if (lvl - S.lastSay >= 25) { S.lastSay = lvl; speak(rnd(SAYS)); }
+
+  document.getElementById('floor').textContent = lvl;
+  document.getElementById('keys').textContent = S.keys;
+
+  if (S.y > H + 40) finish();
+}
+
+const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+function burst(x, y, list, n) {
+  for (let i = 0; i < n; i++) S.parts.push({ x, y, vx: (Math.random() - .5) * 6, vy: -Math.random() * 6, t: .8 + Math.random() * .5, e: rnd(list) });
+}
+
+function drawPipe(p) {
+  const x = p.x, y = p.y;
+  if (p.kind === 'rust') { ctx.fillStyle = '#7a4b2a'; ctx.strokeStyle = '#4b2d18'; }
+  else if (p.kind === 'move') { ctx.fillStyle = '#7fc7ff'; ctx.strokeStyle = '#3d7fb3'; }
+  else { ctx.fillStyle = '#f2c230'; ctx.strokeStyle = '#b98d12'; }
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(x, y, PW, PH, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x + 8, y + 3, PW - 16, 2);
+  ctx.fillStyle = p.kind === 'rust' ? '#4b2d18' : '#8a6a10';
+  ctx.fillRect(x + 4, y - 2, 6, PH + 4); ctx.fillRect(x + PW - 10, y - 2, 6, PH + 4);
+  ctx.font = '22px system-ui'; ctx.textAlign = 'center';
+  if (p.spring) ctx.fillText('🧯', x + PW / 2, y - 2);
+  if (p.key && !p.got) ctx.fillText('🔧', x + PW / 2, y - 12);
+  if (p.dog) { ctx.save(); ctx.translate(p.dogX + 11, y - 2); if (p.dogV > 0) ctx.scale(-1, 1); ctx.fillText('🐕', 0, 0); ctx.restore(); }
+}
+
+function draw() {
+  // sky gets darker as you climb
+  const h = Math.min(1, S.max / 12000);
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, `rgb(${18 - h * 10},${22 - h * 12},${28 - h * 8})`);
+  g.addColorStop(1, `rgb(${30 - h * 10},${36 - h * 14},${46 - h * 10})`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // building wall with windows
+  const off = S.cam % 120;
+  ctx.fillStyle = 'rgba(255,255,255,.025)';
+  for (let y = -120 + off; y < H; y += 120) for (let x = 20; x < W; x += 90) ctx.fillRect(x, y, 40, 56);
+  // vertical riser pipe
+  ctx.fillStyle = 'rgba(242,194,48,.08)'; ctx.fillRect(W - 26, 0, 10, H);
+
+  for (const p of S.plats) drawPipe(p);
+
+  // dudenko
+  if (img.complete) {
+    ctx.save();
+    const cx = S.x + S.w / 2, cy = S.y + S.h;
+    ctx.translate(cx, cy);
+    ctx.scale(S.face < 0 ? -1 : 1, 1);
+    const squash = S.vy < -9 ? 1.06 : S.vy > 6 ? .96 : 1;
+    ctx.scale(1 / squash, squash);
+    ctx.drawImage(img, -S.w / 2, -S.h, S.w, S.h);
+    ctx.restore();
+  }
+  for (const q of S.parts) { ctx.globalAlpha = Math.min(1, q.t); ctx.font = '18px system-ui'; ctx.fillText(q.e, q.x, q.y); }
+  ctx.globalAlpha = 1;
+
+  if (S.sayT > 0 && S.say) {
+    ctx.font = '700 12px "JetBrains Mono", monospace';
+    const tw = ctx.measureText(S.say).width + 16;
+    let bx = Math.min(Math.max(S.x + S.w / 2 - tw / 2, 6), W - tw - 6), by = S.y - 30;
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(bx, by, tw, 24, 10); ctx.fill();
+    ctx.fillStyle = '#111'; ctx.textAlign = 'left'; ctx.fillText(S.say, bx + 8, by + 16);
+  }
+}
+
+function finish() {
+  S.over = true; SFX.fall(); haptic('heavy');
+  const lvl = Math.floor(S.max / 40), score = lvl * 10 + S.keys * 25;
+  const best = Math.max(score, Number(store.get('jump_best') || 0)); store.set('jump_best', best);
+  document.getElementById('hud').hidden = true;
+  document.getElementById('endTitle').textContent = rnd(['Дуденко впав 😵', 'Бац! 💥', 'Зая, забери мене…']);
+  document.getElementById('stats').innerHTML = `
+    <div><span>Поверх</span><b>${lvl}</b></div>
+    <div><span>Ключів зібрано</span><b>${S.keys}</b></div>
+    <div><span>Бали</span><b>${score}</b></div>
+    <div><span>Рекорд</span><b>${best}</b></div>`;
+  document.getElementById('verdict').textContent =
+    lvl >= 150 ? 'Дуденко дістався до неба. Стояк перевірено.' :
+    lvl >= 80 ? 'Вище за дев\'ятиповерхівку! Дружина пишається.' :
+    lvl >= 30 ? 'Непогано. Але до даху ще далеко.' :
+    'Навіть до другого поверху не дістав. Пиши пояснювальну.';
+  document.getElementById('end').classList.add('on');
+}
+
+// controls: hold left or right half
+function setInput(e) {
+  const t = e.touches ? e.touches[e.touches.length - 1] : e;
+  if (!t) return (input = 0);
+  input = t.clientX < W / 2 ? -1 : 1;
+}
+c.addEventListener('touchstart', (e) => { e.preventDefault(); setInput(e); }, { passive: false });
+c.addEventListener('touchmove', (e) => { e.preventDefault(); setInput(e); }, { passive: false });
+c.addEventListener('touchend', (e) => { e.preventDefault(); setInput(e); }, { passive: false });
+c.addEventListener('mousedown', setInput);
+window.addEventListener('mouseup', () => (input = 0));
+window.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') input = -1; if (e.key === 'ArrowRight') input = 1; });
+window.addEventListener('keyup', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') input = 0; });
+
+document.getElementById('goBtn').onclick = start;
+document.getElementById('againBtn').onclick = start;
+// draw an empty frame behind the menu
+S = { plats: [], parts: [], cam: 0, max: 0, x: -999, y: 0, w: 1, h: 1, face: 1, vy: 0 };
+draw();
+</script>
+</body>
+</html>
