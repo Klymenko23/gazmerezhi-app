@@ -61,6 +61,8 @@ h1 span{color:var(--pipe)}
 .room:nth-child(2),.room:nth-child(3){background:linear-gradient(var(--wall2) 0 72%, var(--floor) 72% 100%)}
 .room::before{content:'';position:absolute;left:0;right:0;top:72%;height:2px;background:rgba(0,0,0,.35)}
 .room .deco{position:absolute;font-size:18px;opacity:.35;pointer-events:none}
+.room.punch{animation:punch .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes punch{30%{transform:scale(1.04)}}
 .room.me{border-color:rgba(95,211,141,.7)}
 .room.danger{border-color:var(--bad);animation:pulse .45s infinite alternate}
 @keyframes pulse{to{box-shadow:inset 0 0 30px rgba(255,90,78,.45)}}
@@ -378,11 +380,9 @@ function pts(ri, text, color) {
 function flash(color) { const f = $('flash'); f.style.background = color; f.classList.remove('on'); f.offsetHeight; f.classList.add('on'); }
 function shakeHouse() { const h = $('house'); h.classList.remove('shake'); h.offsetHeight; h.classList.add('shake'); }
 function zoom(ri, on) {
-  const h = $('house');
-  if (!on) { h.style.transform = ''; return; }
-  const c = roomCenter(ri), s = h.getBoundingClientRect();
-  h.style.transformOrigin = `${c.x}px ${c.y}px`;
-  h.style.transform = 'scale(1.25)';
+  if (!on) return;
+  const r = roomEls[ri];
+  r.classList.remove('punch'); r.offsetHeight; r.classList.add('punch');
 }
 function stamp(text) {
   const s = document.createElement('div'); s.className = 'stamp'; s.textContent = text;
