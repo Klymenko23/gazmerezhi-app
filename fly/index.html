@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Летючий Дуденко</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#12161c;--panel:#1b2129;--line:#2a323d;--text:#e9edf2;--muted:#8b96a5;--pipe:#f2c230;--pipe-d:#b98d12}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Unbounded,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.score{position:fixed;top:14px;left:0;right:0;text-align:center;font:900 46px Unbounded,sans-serif;color:#fff;-webkit-text-stroke:2px #1a1405;paint-order:stroke;text-shadow:0 4px 0 #1a1405;pointer-events:none;z-index:2}
+.overlay{position:fixed;inset:0;z-index:3;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px;text-align:center;background:rgba(12,15,20,.8);backdrop-filter:blur(3px)}
+.overlay.on{display:flex}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:900}
+h1 span{color:var(--pipe)}
+.kicker{font:600 10.5px 'JetBrains Mono',monospace;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin-bottom:10px}
+.hero{height:30vh;margin:16px 0;animation:float 1.4s ease-in-out infinite;transform-origin:50% 60%}
+@keyframes float{50%{transform:translateY(-14px) rotate(-6deg)}}
+.rules{font:12px/1.6 'JetBrains Mono',monospace;color:var(--muted);background:var(--panel);border-radius:14px;padding:12px 14px;margin-bottom:14px;text-align:left;max-width:420px}
+.rules b{color:var(--text)}
+.go{width:100%;max-width:420px;background:var(--pipe);color:#1a1405;border:0;border-radius:14px;padding:17px;font:800 16px Unbounded,sans-serif;cursor:pointer;box-shadow:0 5px 0 var(--pipe-d)}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--pipe-d)}
+.stats{background:var(--panel);border-radius:14px;padding:10px 16px;margin:14px 0;font:13px/2 'JetBrains Mono',monospace;width:100%;max-width:420px}
+.stats div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line)}
+.stats div:last-child{border:0}
+.stats b{color:var(--pipe)}
+.end h2{font-size:24px;margin:0 0 6px}
+.call{background:#fff;color:#111;font:700 13px/1.4 'JetBrains Mono',monospace;border-radius:14px;padding:10px 14px;max-width:320px;margin:10px 0 0}
+.medal{font-size:48px;margin:6px 0}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="score" id="score" hidden>0</div>
+
+<div class="overlay on" id="start">
+  <div class="kicker">Служба ВБГО · Чернігів</div>
+  <h1>Летючий<br><span>Дуденко</span></h1>
+  <img class="hero" src="../dudenko/dudenko.png" alt="Дуденко">
+  <div class="rules">
+    Дуденко запізнюється на нараду і летить на <b>вогнегаснику</b> 🧯 навпростець.<br>
+    <b>Тапай по екрану</b>, щоб піднятися. Пролітай між газовими трубами і не чіпляйся.<br>
+    Збирай 🔧 і ☕ для бонусу.
+  </div>
+  <button class="go" id="goBtn">Полетіли</button>
+</div>
+
+<div class="overlay end" id="end">
+  <h2 id="endTitle">Бац!</h2>
+  <div class="medal" id="medal"></div>
+  <div class="stats" id="stats"></div>
+  <div class="call" id="call"></div>
+  <button class="go" id="againBtn" style="margin-top:16px">Ще раз</button>
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { try { tg.ready(); tg.expand(); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} }
+const haptic = (t) => { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(t); } catch (e) {} };
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+
+let ac = null;
+function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ac && ac.state === 'suspended') ac.resume(); return ac; }
+function noise(dur, freq, vol) {
+  const a = audio(); if (!a) return;
+  const len = a.sampleRate * dur, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq; g.gain.value = vol;
+  s.connect(f).connect(g).connect(a.destination); s.start();
+}
+function tone(f1, f2, dur, type = 'sine', vol = .12) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(f2, 1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .02);
+}
+const SFX = {
+  puff: () => noise(.18, 900, .25),
+  point: () => tone(880, 1320, .1, 'triangle', .1),
+  bonus: () => { tone(1200, 1200, .06, 'triangle', .1); setTimeout(() => tone(1700, 1700, .1, 'triangle', .1), 70); },
+  hit: () => { noise(.35, 400, .4); tone(220, 60, .5, 'sawtooth', .12); },
+};
+
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+let W, H, DPR;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  c.width = W * DPR; c.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+resize(); window.addEventListener('resize', resize);
+
+const img = new Image(); img.src = '../dudenko/dudenko.png';
+const PIPE_W = 70;
+const SAYS = ['Я запізнююсь!', 'Зая, я вже лечу!', 'Хто ці труби проклав?!', 'Тримайся, Дуденко!', 'Нарада без мене не почнеться!', 'Ох, мій тиск…'];
+const CALLS = ['📱 Алло, зая? Я в трубу врізався…', '📱 Сонце, на нараду не встигну', '📱 Кицю, забери мене з району', '📱 Алло! Хто ставить труби так близько?!', '📱 Зай, мене знову ображають. Труби.'];
+let S, raf, last = 0;
+
+function start() {
+  audio();
+  document.getElementById('start').classList.remove('on');
+  document.getElementById('end').classList.remove('on');
+  document.getElementById('score').hidden = false;
+  const w = Math.min(54, W * .13);
+  S = { x: W * .26, y: H * .42, vy: 0, w, h: w * 593 / 300, rot: 0, pipes: [], items: [], parts: [], puffs: [], score: 0, bonus: 0, t: 0, next: 0, over: false, started: false, say: null, sayT: 0, clouds: [] };
+  for (let i = 0; i < 6; i++) S.clouds.push({ x: Math.random() * W, y: Math.random() * H * .7, s: .5 + Math.random(), v: .2 + Math.random() * .4 });
+  document.getElementById('score').textContent = '0';
+  cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop);
+  flap();
+}
+
+function flap() {
+  if (!S || S.over) return;
+  S.started = true; S.vy = -7.2; SFX.puff(); haptic('light');
+  for (let i = 0; i < 6; i++) S.puffs.push({ x: S.x + 6, y: S.y + S.h * .55, vx: -2 - Math.random() * 2, vy: 1 + Math.random() * 2, r: 6 + Math.random() * 6, t: 1 });
+}
+
+function addPipe() {
+  const gap = Math.max(H * .24, H * .32 - S.score * 2.2);
+  const minTop = 70, maxTop = H - gap - 90;
+  const top = minTop + Math.random() * (maxTop - minTop);
+  const moving = S.score > 12 && Math.random() < .35;
+  S.pipes.push({ x: W + 10, top, gap, passed: false, moving, ph: Math.random() * 6, amp: moving ? 30 + Math.random() * 30 : 0 });
+  if (Math.random() < .55) S.items.push({ x: W + 10 + PIPE_W / 2, y: top + gap / 2, e: Math.random() < .7 ? '🔧' : '☕', got: false });
+}
+
+function loop(now) {
+  const dt = Math.min(2, (now - last) / 16.67); last = now;
+  update(dt); draw();
+  if (!S.over) raf = requestAnimationFrame(loop);
+}
+
+function update(dt) {
+  S.t += dt;
+  for (const cl of S.clouds) { cl.x -= cl.v * dt; if (cl.x < -120) { cl.x = W + 60; cl.y = Math.random() * H * .7; } }
+  if (!S.started) { S.y = H * .42 + Math.sin(S.t / 10) * 8; return; }
+  const speed = Math.min(4.6, 2.8 + S.score * .05);
+  S.vy += .42 * dt; S.vy = Math.min(S.vy, 11);
+  S.y += S.vy * dt;
+  S.rot = Math.max(-.45, Math.min(1.1, S.vy / 12));
+
+  S.next -= dt;
+  if (S.next <= 0) { addPipe(); S.next = Math.max(70, 100 - S.score) ; }
+
+  const hb = { x: S.x + S.w * .18, y: S.y + S.h * .06, w: S.w * .64, h: S.h * .86 };
+  for (const p of S.pipes) {
+    p.x -= speed * dt;
+    const off = p.moving ? Math.sin(S.t / 30 + p.ph) * p.amp : 0;
+    p.cur = p.top + off;
+    if (!p.passed && p.x + PIPE_W < S.x) {
+      p.passed = true; S.score++; SFX.point();
+      document.getElementById('score').textContent = S.score;
+      if (S.score % 10 === 0) { S.say = rnd(SAYS); S.sayT = 2; haptic('medium'); }
+    }
+    if (hb.x + hb.w > p.x && hb.x < p.x + PIPE_W && (hb.y < p.cur || hb.y + hb.h > p.cur + p.gap)) return crash();
+  }
+  for (const it of S.items) {
+    it.x -= speed * dt;
+    const pipe = S.pipes.find((p) => Math.abs(p.x + PIPE_W / 2 - it.x) < 2);
+    if (pipe) it.y = pipe.cur + pipe.gap / 2;
+    if (!it.got && Math.abs(it.x - (S.x + S.w / 2)) < S.w * .7 && Math.abs(it.y - (S.y + S.h / 2)) < S.h * .5) {
+      it.got = true; S.bonus++; SFX.bonus(); haptic('light');
+      for (let i = 0; i < 6; i++) S.parts.push({ x: it.x, y: it.y, vx: (Math.random() - .5) * 5, vy: (Math.random() - .5) * 5, t: 1, e: '✨' });
+    }
+  }
+  S.pipes = S.pipes.filter((p) => p.x > -PIPE_W - 10);
+  S.items = S.items.filter((i) => i.x > -30);
+  for (const q of S.puffs) { q.x += q.vx * dt; q.y += q.vy * dt; q.r += .4 * dt; q.t -= .04 * dt; }
+  S.puffs = S.puffs.filter((q) => q.t > 0);
+  for (const q of S.parts) { q.x += q.vx * dt; q.y += q.vy * dt; q.t -= .03 * dt; }
+  S.parts = S.parts.filter((q) => q.t > 0);
+  S.sayT -= dt / 60;
+  if (S.y + S.h > H - 30 || S.y < -S.h) crash();
+}
+
+function drawPipe(x, y, h, flipped) {
+  const g = ctx.createLinearGradient(x, 0, x + PIPE_W, 0);
+  g.addColorStop(0, '#b98d12'); g.addColorStop(.35, '#f7d050'); g.addColorStop(1, '#a87e0d');
+  ctx.fillStyle = g; ctx.fillRect(x, y, PIPE_W, h);
+  const capY = flipped ? y + h - 22 : y;
+  ctx.fillStyle = '#8a6a10'; ctx.fillRect(x - 6, capY, PIPE_W + 12, 22);
+  ctx.fillStyle = '#c9a024'; ctx.fillRect(x - 6, capY + 3, PIPE_W + 12, 4);
+  // valve label
+  ctx.fillStyle = 'rgba(0,0,0,.18)';
+  for (let yy = (flipped ? y + h - 80 : y + 60); flipped ? yy > y : yy < y + h; yy += flipped ? -90 : 90) ctx.fillRect(x, yy, PIPE_W, 6);
+}
+
+function draw() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#1b2431'); g.addColorStop(1, '#2a3444');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // city
+  ctx.fillStyle = 'rgba(255,255,255,.04)';
+  for (let i = 0; i < 10; i++) { const bw = 50 + (i * 37) % 40, bh = 80 + (i * 53) % 140; const bx = ((i * 70 - (S.t * .4)) % (W + 100) + W + 100) % (W + 100) - 50; ctx.fillRect(bx, H - 30 - bh, bw, bh); }
+  ctx.font = '28px system-ui';
+  for (const cl of S.clouds) { ctx.globalAlpha = .35; ctx.fillText('☁️', cl.x, cl.y); }
+  ctx.globalAlpha = 1;
+
+  for (const p of S.pipes) {
+    const top = p.cur ?? p.top;
+    drawPipe(p.x, -10, top + 10, true);
+    drawPipe(p.x, top + p.gap, H - (top + p.gap), false);
+  }
+  ctx.font = '24px system-ui'; ctx.textAlign = 'center';
+  for (const it of S.items) if (!it.got) ctx.fillText(it.e, it.x, it.y + 8);
+  // ground
+  ctx.fillStyle = '#3a2f25'; ctx.fillRect(0, H - 30, W, 30);
+  ctx.fillStyle = '#4b3c2e'; for (let x = -((S.t * 3) % 40); x < W; x += 40) ctx.fillRect(x, H - 30, 20, 4);
+
+  for (const q of S.puffs) { ctx.globalAlpha = Math.max(0, q.t) * .6; ctx.fillStyle = '#e6eef7'; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+
+  if (img.complete) {
+    ctx.save();
+    ctx.translate(S.x + S.w / 2, S.y + S.h / 2);
+    ctx.rotate(S.rot);
+    ctx.font = (S.w * .7) + 'px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText('🧯', -S.w * .45, S.h * .2);
+    ctx.drawImage(img, -S.w / 2, -S.h / 2, S.w, S.h);
+    ctx.restore();
+  }
+  for (const q of S.parts) { ctx.globalAlpha = Math.max(0, q.t); ctx.font = '16px system-ui'; ctx.fillText(q.e, q.x, q.y); }
+  ctx.globalAlpha = 1;
+
+  if (S.sayT > 0 && S.say) {
+    ctx.font = '700 12px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+    const tw = ctx.measureText(S.say).width + 16;
+    const bx = Math.min(S.x + S.w, W - tw - 6), by = S.y - 18;
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(bx, by, tw, 24, 10); ctx.fill();
+    ctx.fillStyle = '#111'; ctx.fillText(S.say, bx + 8, by + 16);
+  }
+  if (!S.started && !S.over && S.t > 0) {
+    ctx.font = '700 14px "JetBrains Mono", monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+    ctx.fillText('Тапни, щоб полетіти', W / 2, H * .7);
+  }
+}
+
+function crash() {
+  if (S.over) return;
+  S.over = true; SFX.hit(); haptic('heavy');
+  try { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('error'); } catch (e) {}
+  draw();
+  const total = S.score + S.bonus * 2;
+  const best = Math.max(total, Number(store.get('fly_best') || 0)); store.set('fly_best', best);
+  setTimeout(() => {
+    document.getElementById('score').hidden = true;
+    document.getElementById('endTitle').textContent = rnd(['Бац! 💥', 'Дуденко в трубі 😵', 'Нарада без Дуденка 😬']);
+    document.getElementById('medal').textContent = total >= 60 ? '🏆' : total >= 30 ? '🥇' : total >= 15 ? '🥈' : total >= 5 ? '🥉' : '🧯';
+    document.getElementById('stats').innerHTML = `
+      <div><span>Труб пролетів</span><b>${S.score}</b></div>
+      <div><span>Ключів і кави</span><b>${S.bonus}</b></div>
+      <div><span>Бали</span><b>${total}</b></div>
+      <div><span>Рекорд</span><b>${best}</b></div>`;
+    document.getElementById('call').textContent = rnd(CALLS);
+    document.getElementById('end').classList.add('on');
+  }, 450);
+}
+
+const tap = (e) => { e.preventDefault(); flap(); };
+c.addEventListener('touchstart', tap, { passive: false });
+c.addEventListener('mousedown', tap);
+window.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.key === 'ArrowUp') flap(); });
+document.getElementById('goBtn').onclick = start;
+document.getElementById('againBtn').onclick = start;
+S = { t: 0, pipes: [], items: [], puffs: [], parts: [], clouds: [], x: -999, y: 0, w: 1, h: 1, rot: 0, started: false, over: false };
+draw();
+</script>
+</body>
+</html>
