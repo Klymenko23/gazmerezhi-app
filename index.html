@@ -179,7 +179,7 @@ const METRICS = ['ТО','Акти ДВК','Заявки','Пуск ПГ','Пус
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) {
   try {
-    tg.ready(); tg.expand();
+    tg.ready(); tg.expand(); tg.disableVerticalSwipes && tg.disableVerticalSwipes();
     if (tg.colorScheme === 'light') document.documentElement.dataset.theme = 'light';
     tg.setHeaderColor && tg.setHeaderColor(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
     tg.setBackgroundColor && tg.setBackgroundColor(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
