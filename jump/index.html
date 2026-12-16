@@ -95,7 +95,7 @@ function resize() {
 resize(); window.addEventListener('resize', resize);
 
 const img = new Image(); img.src = '../dudenko/dudenko.png';
-const PW = 72, PH = 14;
+const PW = 84, PH = 14;
 let S, raf, input = 0, touchX = null;
 
 const SAYS = ['Ох, мої коліна', 'Хто тут так високо газ провів?!', 'Зая, я на даху!', 'Де той стояк?', 'Не дивіться вниз!', 'Тримайся, Дуденко!'];
@@ -116,7 +116,7 @@ function start() {
   document.getElementById('end').classList.remove('on');
   document.getElementById('hud').hidden = false;
   const pw = Math.min(64, W * .16);
-  S = { x: W / 2 - pw / 2, y: H - 160, vx: 0, vy: -11, w: pw, h: pw * 593 / 300, face: 1, cam: 0, max: 0, keys: 0, plats: [], over: false, say: null, sayT: 0, lastSay: 0, parts: [] };
+  S = { x: W / 2 - pw / 2, y: H - 160, vx: 0, vy: -13, w: pw, h: pw * 593 / 300, face: 1, cam: 0, max: 0, keys: 0, plats: [], over: false, say: null, sayT: 0, lastSay: 0, parts: [] };
   let y = H - 40;
   S.plats.push({ x: W / 2 - PW / 2, y, kind: 'pipe', vx: 0 });
   for (let i = 0; i < 16; i++) { y -= 55 + Math.random() * 25; S.plats.push(platform(y, 0)); }
@@ -137,8 +137,8 @@ function update(dt) {
   if (touchX !== null) {
     // Дуденко біжить туди, де палець
     const target = touchX - S.w / 2;
-    const want = Math.max(-11, Math.min(11, (target - S.x) * 0.22));
-    S.vx += (want - S.vx) * Math.min(1, 0.45 * dt);
+    const want = Math.max(-14, Math.min(14, (target - S.x) * 0.3));
+    S.vx += (want - S.vx) * Math.min(1, 0.6 * dt);
   } else {
     S.vx += (input * 0.9 - S.vx * 0.12) * dt;
   }
@@ -153,10 +153,10 @@ function update(dt) {
     if (p.dog) { p.dogX += p.dogV * dt; if (p.dogX < p.x - 4 || p.dogX > p.x + PW - 22) p.dogV *= -1; }
     if (p.broken) { p.y += 6 * dt; continue; }
     const feet = S.y + S.h;
-    if (S.vy > 0 && feet >= p.y && feet - S.vy * dt <= p.y + 4 && S.x + S.w * .78 > p.x && S.x + S.w * .22 < p.x + PW) {
+    if (S.vy > 0 && feet >= p.y - 2 && feet - S.vy * dt <= p.y + 8 && S.x + S.w * .88 > p.x && S.x + S.w * .12 < p.x + PW) {
       if (p.kind === 'rust') { p.broken = true; SFX.crack(); haptic('light'); burst(p.x + PW / 2, p.y, ['🟫', '💥'], 6); continue; }
       if (p.spring && Math.abs(S.x + S.w / 2 - (p.x + PW / 2)) < 26) { S.vy = -21; SFX.spring(); haptic('heavy'); burst(p.x + PW / 2, p.y, ['💨', '💨', '✨'], 8); speak(rnd(['ВЖУУУХ!', 'Ооо-о-о!', 'Мама!'])); }
-      else { S.vy = -11.5; SFX.jump(); }
+      else { S.vy = -13.2; SFX.jump(); }
     }
     if (p.key && !p.got && Math.abs(S.x + S.w / 2 - (p.x + PW / 2)) < 30 && Math.abs(S.y + S.h * .5 - (p.y - 20)) < S.h * .55) {
       p.got = true; S.keys++; SFX.key(); haptic('light'); burst(p.x + PW / 2, p.y - 20, ['🔧', '✨'], 5);
@@ -178,7 +178,7 @@ function update(dt) {
   S.plats = S.plats.filter((p) => p.y < H + 40);
   let highest = Math.min(...S.plats.map((p) => p.y));
   const lvl = Math.floor(S.max / 40);
-  const gap = Math.min(125, 62 + lvl * .9);
+  const gap = Math.min(105, 60 + lvl * .6);
   while (highest > -60) { highest -= gap * (.75 + Math.random() * .4); S.plats.push(platform(highest, lvl)); }
 
   S.parts = S.parts.filter((q) => (q.t -= dt / 60) > 0);
