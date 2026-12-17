@@ -52,6 +52,7 @@ h2{font-size:24px;margin:0 0 6px}
   <div class="rules">
     До планерки 10 хвилин, а акти ДВК розлетілися по древньому храму в джунглях. Марго біжить їх збирати, а за нею женеться Дуденко з криком «Де звіт?!».<br>
     <b>Тап</b> = стрибок, <b>ще тап у повітрі</b> = подвійний стрибок.<br>
+    Кожні 250 м новий рівень: печера з кажанами 🦇, золотий храм зі стрілами, міст над водоспадом, ніч у джунглях.<br>
     Ями не прощають. 🐍 змії, шипи і камені забирають запас ⏱️, і Дуденко підбирається ближче. ⭐ печатка дає неуразливість.
   </div>
   <div id="topStart"></div>
@@ -109,6 +110,16 @@ const DUD_SAYS = ['Де звіт?!', 'Марго, акти!', 'Планерка 
 const MARGO_SAYS = ['Ще один акт!', 'Встигаю!', 'Ха!', 'Дуденко, не наздоженеш!', 'Йес!'];
 
 let S, raf, last = 0;
+const ZONE_LEN = 2500; // 250 м
+const ZONES = [
+  { name: 'Джунглі', sky: ['#f6c76b', '#9fd0a8', '#2d5a3a'], stone: '#7a6448', grass: '#5c8a3a', far: 'rgba(70,110,80,.5)', col: 'rgba(120,100,70,.55)', extra: null },
+  { name: 'Печера кажанів', sky: ['#1b1626', '#2d2638', '#191520'], stone: '#4b4252', grass: '#3a3344', far: 'rgba(90,80,110,.45)', col: 'rgba(70,60,80,.8)', extra: 'bat' },
+  { name: 'Золотий храм', sky: ['#ffd97a', '#e8a94b', '#7a4a1e'], stone: '#a8813f', grass: '#c99a3a', far: 'rgba(150,100,40,.45)', col: 'rgba(200,150,60,.7)', extra: 'dart' },
+  { name: 'Міст над водоспадом', sky: ['#8fd3ff', '#cdeefc', '#3a7a8a'], stone: '#7a5a3a', grass: '#8a6a3f', far: 'rgba(70,120,140,.45)', col: 'rgba(90,140,160,.5)', extra: 'bridge' },
+  { name: 'Ніч у джунглях', sky: ['#0a1430', '#163a3a', '#0a1a12'], stone: '#3f3a2e', grass: '#264a26', far: 'rgba(40,70,60,.6)', col: 'rgba(50,60,50,.7)', extra: 'night' },
+];
+const zoneAt = (d) => Math.max(0, Math.floor(d / ZONE_LEN));
+const Z = (d) => ZONES[zoneAt(d) % ZONES.length];
 
 function newGame() {
   const h = MH();
@@ -116,17 +127,18 @@ function newGame() {
     x: W * .3, y: GROUND - h, vy: 0, h, w: h * 254 / 360, jumps: 0, onGround: true,
     speed: 5.2, dist: 0, acts: 0, lives: 3, inv: 0, star: 0,
     segs: [{ x: -100, w: W + 600 }], obs: [], items: [], parts: [],
-    dudX: -40, dudTarget: -40, say: null, sayT: 0, sayWho: 'm', t: 0, over: false, lastGen: W + 500,
+    dudX: -40, dudTarget: -40, say: null, sayT: 0, sayWho: 'm', t: 0, over: false, lastGen: W + 500, zone: 0, banner: 0, bannerText: '',
   };
 }
 
 // ---------- генерація траси ----------
 function gen() {
-  const seg = S.segs[S.segs.length - 1];
+  const seg = S.segs[S.segs.length - 1] || { x: S.dist, w: W };
   let end = seg.x + seg.w;
   while (end < S.dist + W * 2.2) {
     const lvl = Math.min(1, S.dist / 9000);
-    const gap = Math.random() < .35 + lvl * .25 ? 70 + Math.random() * (40 + lvl * 60) : 0;
+    const zx = Z(end).extra;
+    const gap = Math.random() < (zx === 'bridge' ? .7 : .35 + lvl * .25) ? 70 + Math.random() * (40 + lvl * 60) : 0;
     const w = 380 + Math.random() * 420 - lvl * 120;
     const x = end + gap;
     S.segs.push({ x, w });
@@ -137,6 +149,9 @@ function gen() {
       if (r < .3) S.obs.push({ kind: 'snake', x: ox, w: 34, h: 22, ph: Math.random() * 6 });
       else if (r < .5) S.obs.push({ kind: 'spikes', x: ox, w: 40, h: 18 });
       else if (r < .65 && lvl > .15) S.obs.push({ kind: 'stone', x: ox + 200, w: 34, h: 34, vx: -2 - Math.random() * 2, rot: 0 });
+      const zz = Z(ox).extra;
+      if (zz === 'bat' && Math.random() < .6) S.obs.push({ kind: 'bat', x: ox + 120, w: 30, h: 22, fly: 70 + Math.random() * 40, ph: Math.random() * 6 });
+      if (zz === 'dart' && Math.random() < .5) S.obs.push({ kind: 'dart', x: ox + 400, w: 34, h: 8, fly: 30 + Math.random() * 60, vx: -5 });
       if (Math.random() < .7) for (let k = 0; k < 3; k++) S.items.push({ kind: 'act', x: ox + 70 + k * 34, y: GROUND - 60 - (k === 1 ? 26 : 0) - (Math.random() < .3 ? 70 : 0) });
       if (Math.random() < .06) S.items.push({ kind: 'star', x: ox + 120, y: GROUND - 150 });
       ox += 230 + Math.random() * 260 - lvl * 60;
@@ -201,7 +216,8 @@ function update(dt) {
   for (const o of S.obs) {
     if (o.kind === 'stone') { o.x += o.vx * dt; o.rot += o.vx * dt / 17; }
     if (o.hit) continue;
-    const oy = GROUND - o.h;
+    if (o.kind === 'dart') o.x += o.vx * dt;
+    const oy = o.fly ? GROUND - o.fly - o.h + (o.kind === 'bat' ? Math.sin(S.t / 8 + o.ph) * 14 : 0) : GROUND - o.h;
     if (mx < o.x + o.w && mx + mw > o.x && my < oy + o.h && my + mh > oy + 4) {
       if (S.star > 0) { o.hit = true; burst(o.x - S.dist, oy, ['💫', '✨'], 6); S.acts += 2; continue; }
       hurt(o);
@@ -230,6 +246,12 @@ function update(dt) {
   S.parts = S.parts.filter((q) => q.t > 0);
   S.sayT -= dt / 60;
   $('dist').textContent = Math.floor(S.dist / 10);
+  const zi = zoneAt(S.dist + S.x);
+  if (zi !== S.zone) {
+    S.zone = zi; S.banner = 150; S.bannerText = `Рівень ${zi + 1}: ${Z(S.dist + S.x).name}`;
+    SFX.star(); haptic('medium'); speak(rnd(['Ого, де я?', 'Новий рівень!', 'Акти, я йду!']), 'm');
+  }
+  if (S.banner > 0) S.banner -= dt;
 }
 
 function hud() {
@@ -243,10 +265,11 @@ function draw() {
   const t = S.t, off = S.dist;
   // небо
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#f6c76b'); g.addColorStop(.45, '#9fd0a8'); g.addColorStop(1, '#2d5a3a');
+  const zn = Z(off + S.x);
+  g.addColorStop(0, zn.sky[0]); g.addColorStop(.45, zn.sky[1]); g.addColorStop(1, zn.sky[2]);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   // далекі гори-піраміди
-  ctx.fillStyle = 'rgba(70,110,80,.5)';
+  ctx.fillStyle = zn.far;
   for (let i = -1; i < 6; i++) { const x = i * 220 - (off * .1) % 220; ctx.beginPath(); ctx.moveTo(x, GROUND - 40); ctx.lineTo(x + 70, GROUND - 230); ctx.lineTo(x + 90, GROUND - 230); ctx.lineTo(x + 160, GROUND - 40); ctx.fill(); ctx.fillRect(x + 72, GROUND - 250, 16, 20); }
   // водоспад
   const wx = ((W * .8 - off * .2) % (W * 1.6) + W * 1.6) % (W * 1.6) - W * .3;
@@ -255,7 +278,7 @@ function draw() {
   // ближні колони храму
   for (let i = -1; i < 5; i++) {
     const x = i * 300 - (off * .35) % 300;
-    ctx.fillStyle = 'rgba(120,100,70,.55)'; ctx.fillRect(x + 40, GROUND - 170, 34, 170); ctx.fillRect(x + 30, GROUND - 180, 54, 12);
+    ctx.fillStyle = zn.col; ctx.fillRect(x + 40, GROUND - 170, 34, 170); ctx.fillRect(x + 30, GROUND - 180, 54, 12);
     ctx.fillStyle = 'rgba(60,110,50,.6)'; ctx.beginPath(); ctx.arc(x + 60, GROUND - 176, 22, 0, 7); ctx.fill();
   }
   // ліани
@@ -266,8 +289,10 @@ function draw() {
   for (const s of S.segs) {
     const x = s.x - off;
     if (x > W + 20 || x + s.w < -20) continue;
-    ctx.fillStyle = '#7a6448'; ctx.fillRect(x, GROUND, s.w, H - GROUND);
-    ctx.fillStyle = '#5c8a3a'; ctx.fillRect(x, GROUND - 4, s.w, 8);
+    const sz = Z(s.x);
+    ctx.fillStyle = sz.stone; ctx.fillRect(x, GROUND, s.w, H - GROUND);
+    ctx.fillStyle = sz.grass; ctx.fillRect(x, GROUND - 4, s.w, 8);
+    if (sz.extra === 'bridge') { ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, GROUND - 30); ctx.lineTo(x + s.w, GROUND - 30); ctx.stroke(); for (let px = x; px < x + s.w; px += 40) { ctx.beginPath(); ctx.moveTo(px, GROUND - 30); ctx.lineTo(px, GROUND); ctx.stroke(); } }
     ctx.strokeStyle = 'rgba(40,30,20,.35)'; ctx.lineWidth = 2;
     for (let bx = x + 10; bx < x + s.w; bx += 46) { ctx.strokeRect(bx, GROUND + 10, 40, 26); ctx.strokeRect(bx + 20, GROUND + 40, 40, 26); }
   }
@@ -278,6 +303,8 @@ function draw() {
     ctx.globalAlpha = o.hit ? .35 : 1;
     if (o.kind === 'snake') { ctx.font = '30px system-ui'; ctx.fillText('🐍', x + o.w / 2, GROUND - 2 + Math.sin(t / 6 + o.ph) * 2); }
     else if (o.kind === 'spikes') { ctx.fillStyle = '#9aa3ab'; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(x + k * 10, GROUND); ctx.lineTo(x + k * 10 + 5, GROUND - o.h); ctx.lineTo(x + k * 10 + 10, GROUND); ctx.fill(); } }
+    else if (o.kind === 'bat') { ctx.font = '28px system-ui'; ctx.fillText('🦇', x + o.w / 2, GROUND - o.fly + Math.sin(t / 8 + o.ph) * 14); }
+    else if (o.kind === 'dart') { const dy = GROUND - o.fly - 4; ctx.fillStyle = '#5a3a1a'; ctx.fillRect(x, dy, o.w, 4); ctx.fillStyle = '#c33'; ctx.beginPath(); ctx.moveTo(x - 8, dy + 2); ctx.lineTo(x, dy - 4); ctx.lineTo(x, dy + 8); ctx.fill(); ctx.fillStyle = '#e8d6a0'; ctx.fillRect(x + o.w - 6, dy - 3, 6, 10); }
     else if (o.kind === 'stone') { ctx.save(); ctx.translate(x + 17, GROUND - 17); ctx.rotate(o.rot); ctx.fillStyle = '#8c8478'; ctx.beginPath(); ctx.arc(0, 0, 17, 0, 7); ctx.fill(); ctx.strokeStyle = '#5d564c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-8, -4); ctx.lineTo(6, 6); ctx.stroke(); ctx.restore(); }
     ctx.globalAlpha = 1;
   }
@@ -309,6 +336,19 @@ function draw() {
   }
   for (const q of S.parts) { ctx.globalAlpha = Math.max(0, q.t); ctx.font = '16px system-ui'; ctx.fillText(q.e, q.x, q.y); }
   ctx.globalAlpha = 1;
+  if (zn.extra === 'night') {
+    const cx = S.x + S.w / 2, cy = S.y + S.h / 2;
+    const rg = ctx.createRadialGradient(cx, cy, 40, cx, cy, Math.max(W, H) * .55);
+    rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(0,0,10,.82)');
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#d8ff7a'; for (let i = 0; i < 14; i++) { ctx.globalAlpha = .4 + .4 * Math.sin(t / 10 + i); ctx.beginPath(); ctx.arc((i * 97 + t * .3) % W, (i * 61) % (GROUND - 60) + 40, 2, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
+  }
+  if (S.banner > 0) {
+    ctx.globalAlpha = Math.min(1, S.banner / 30);
+    ctx.font = '900 22px Unbounded, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = '#1e1405';
+    ctx.strokeText(S.bannerText, W / 2, H * .3); ctx.fillStyle = '#f0b43c'; ctx.fillText(S.bannerText, W / 2, H * .3);
+    ctx.globalAlpha = 1; ctx.textAlign = 'center';
+  }
   // репліка
   if (S.sayT > 0 && S.say) {
     ctx.font = '700 12px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
@@ -331,6 +371,7 @@ function finish(why) {
     $('hud').hidden = true;
     $('endTitle').textContent = why === 'fall' ? 'Марго впала в яму 😵' : 'Дуденко наздогнав 😤';
     $('stats').innerHTML = `
+      <div><span>Дійшла до рівня</span><b>${S.zone + 1}. ${Z(S.dist).name}</b></div>
       <div><span>Пробігла</span><b>${m} м</b></div>
       <div><span>Зібрала актів</span><b>${S.acts}</b></div>
       <div><span>Бали</span><b>${score}</b></div>
