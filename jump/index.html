@@ -48,7 +48,7 @@ h1 span{color:var(--pipe)}
   <img class="hero" src="../dudenko/dudenko.png" alt="Дуденко">
   <div class="rules">
     Дуденко лізе на дах перевіряти стояк. <b>Веди пальцем по екрану</b>, і Дуденко біжить за ним.<br>
-    🟨 труба тримає · 🟫 іржава ламається · 🧯 балон підкидує вгору<br>
+    🟨 труба тримає · 🟫 іржава витримає тільки один стрибок · 🧯 балон підкидує вгору<br>
     Збирай 🔧 і тікай від 🐕 абонентського собаки.
   </div>
   <div id="topStart"></div>
@@ -157,7 +157,7 @@ function update(dt) {
     if (p.broken) { p.y += 6 * dt; continue; }
     const feet = S.y + S.h;
     if (S.vy > 0 && feet >= p.y - 2 && feet - S.vy * dt <= p.y + 8 && S.x + S.w * .88 > p.x && S.x + S.w * .12 < p.x + PW) {
-      if (p.kind === 'rust') { p.broken = true; SFX.crack(); haptic('light'); burst(p.x + PW / 2, p.y, ['🟫', '💥'], 6); continue; }
+      if (p.kind === 'rust') { p.broken = true; S.vy = -13.2; SFX.crack(); haptic('light'); burst(p.x + PW / 2, p.y, ['🟫', '💥'], 6); continue; }
       if (p.spring && Math.abs(S.x + S.w / 2 - (p.x + PW / 2)) < 26) { S.vy = -21; SFX.spring(); haptic('heavy'); burst(p.x + PW / 2, p.y, ['💨', '💨', '✨'], 8); speak(rnd(['ВЖУУУХ!', 'Ооо-о-о!', 'Мама!'])); }
       else { S.vy = -13.2; SFX.jump(); }
     }
