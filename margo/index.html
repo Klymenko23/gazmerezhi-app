@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Марго і загублений акт</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="../rating.js"></script>
+<style>
+:root{--panel:#1b2129;--line:#2a323d;--text:#e9edf2;--muted:#8b96a5;--gold:#f0b43c;--gold-d:#a8741a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#13201a;color:var(--text);font-family:Unbounded,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;top:10px;left:0;right:0;display:flex;justify-content:space-between;padding:0 12px;pointer-events:none;z-index:2}
+.hud .box{background:rgba(10,18,14,.7);border-radius:12px;padding:6px 10px}
+.hud small{display:block;font:600 9px 'JetBrains Mono',monospace;color:#b9c9bd;letter-spacing:.1em}
+.hud b{font:800 18px 'JetBrains Mono',monospace}
+.lives{font-size:16px;letter-spacing:2px}
+.overlay{position:fixed;inset:0;z-index:3;display:none;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;padding:22px 18px;text-align:center;background:rgba(10,16,13,.86);backdrop-filter:blur(3px)}
+.overlay.on{display:flex}
+.kicker{font:600 10.5px 'JetBrains Mono',monospace;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+h1{font-size:30px;line-height:1.05;margin:0;font-weight:900}
+h1 span{color:var(--gold)}
+h2{font-size:24px;margin:0 0 6px}
+.hero{height:24vh;margin:12px 0;animation:run .5s ease-in-out infinite alternate}
+@keyframes run{to{transform:translateY(-8px) rotate(-3deg)}}
+.rules{font:12px/1.6 'JetBrains Mono',monospace;color:var(--muted);background:var(--panel);border-radius:14px;padding:12px 14px;margin-bottom:12px;text-align:left;max-width:420px}
+.rules b{color:var(--text)}
+.go{width:100%;max-width:420px;background:var(--gold);color:#1e1405;border:0;border-radius:14px;padding:16px;font:800 16px Unbounded,sans-serif;cursor:pointer;box-shadow:0 5px 0 var(--gold-d)}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--gold-d)}
+.stats{background:var(--panel);border-radius:14px;padding:10px 16px;margin:10px 0;font:13px/2 'JetBrains Mono',monospace;width:100%;max-width:420px}
+.stats div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line)}
+.stats div:last-child{border:0}
+.stats b{color:var(--gold)}
+.verdict{font:12.5px/1.5 'JetBrains Mono',monospace;color:var(--muted);max-width:420px;margin:4px 0 10px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="hud" hidden>
+  <div class="box"><small>МЕТРІВ</small><b id="dist">0</b></div>
+  <div class="box" style="text-align:center"><small>ЗАПАС</small><span class="lives" id="lives"></span></div>
+  <div class="box" style="text-align:right"><small>📄 АКТИ</small><b id="acts">0</b></div>
+</div>
+
+<div class="overlay on" id="start">
+  <div class="kicker">Служба ВБГО · Чернігів</div>
+  <h1>Марго<br>і <span>загублений акт</span></h1>
+  <img class="hero" src="margo.png" alt="Марго">
+  <div class="rules">
+    До планерки 10 хвилин, а акти ДВК розлетілися по древньому храму в джунглях. Марго біжить їх збирати, а за нею женеться Дуденко з криком «Де звіт?!».<br>
+    <b>Тап</b> = стрибок, <b>ще тап у повітрі</b> = подвійний стрибок.<br>
+    Ями не прощають. 🐍 змії, шипи і камені забирають запас ⏱️, і Дуденко підбирається ближче. ⭐ печатка дає неуразливість.
+  </div>
+  <div id="topStart"></div>
+  <button class="go" id="goBtn">Бігти!</button>
+</div>
+
+<div class="overlay" id="end">
+  <h2 id="endTitle"></h2>
+  <img class="hero" src="margo.png" alt="" style="animation:none;height:18vh">
+  <div class="stats" id="stats"></div>
+  <p class="verdict" id="verdict"></p>
+  <div id="topEnd"></div>
+  <button class="go" id="againBtn">Ще раз</button>
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { try { tg.ready(); tg.expand(); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} }
+const haptic = (t) => { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(t); } catch (e) {} };
+const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+const $ = (id) => document.getElementById(id);
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+let ac = null;
+function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ac && ac.state === 'suspended') ac.resume(); return ac; }
+function tone(f1, f2, dur, type = 'sine', vol = .1, delay = 0) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(f2, 1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .02);
+}
+const SFX = {
+  jump: () => tone(380, 700, .12, 'square', .05),
+  jump2: () => tone(520, 1100, .14, 'square', .05),
+  act: () => { tone(1100, 1100, .05, 'triangle', .1); tone(1500, 1500, .08, 'triangle', .1, .05); },
+  hurt: () => tone(300, 110, .35, 'sawtooth', .12),
+  star: () => [660, 880, 1100, 1320].forEach((f, i) => tone(f, f, .1, 'triangle', .1, i * .06)),
+  fall: () => tone(700, 60, 1, 'sine', .14),
+};
+
+const c = $('c'), ctx = c.getContext('2d');
+let W, H, DPR, GROUND;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight; GROUND = Math.round(H * .74);
+  c.width = W * DPR; c.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+resize(); window.addEventListener('resize', resize);
+
+const imgM = new Image(); imgM.src = 'margo.png';
+const imgD = new Image(); imgD.src = '../dudenko/dudenko.png';
+const MH = () => Math.min(120, H * .16);           // висота Марго на екрані
+const DUD_SAYS = ['Де звіт?!', 'Марго, акти!', 'Планерка через 5 хвилин!', 'Стій!', 'Я все бачу!'];
+const MARGO_SAYS = ['Ще один акт!', 'Встигаю!', 'Ха!', 'Дуденко, не наздоженеш!', 'Йес!'];
+
+let S, raf, last = 0;
+
+function newGame() {
+  const h = MH();
+  S = {
+    x: W * .3, y: GROUND - h, vy: 0, h, w: h * 254 / 360, jumps: 0, onGround: true,
+    speed: 5.2, dist: 0, acts: 0, lives: 3, inv: 0, star: 0,
+    segs: [{ x: -100, w: W + 600 }], obs: [], items: [], parts: [],
+    dudX: -40, dudTarget: -40, say: null, sayT: 0, sayWho: 'm', t: 0, over: false, lastGen: W + 500,
+  };
+}
+
+// ---------- генерація траси ----------
+function gen() {
+  const seg = S.segs[S.segs.length - 1];
+  let end = seg.x + seg.w;
+  while (end < S.dist + W * 2.2) {
+    const lvl = Math.min(1, S.dist / 9000);
+    const gap = Math.random() < .35 + lvl * .25 ? 70 + Math.random() * (40 + lvl * 60) : 0;
+    const w = 380 + Math.random() * 420 - lvl * 120;
+    const x = end + gap;
+    S.segs.push({ x, w });
+    // перешкоди на сегменті
+    let ox = x + 160;
+    while (ox < x + w - 120) {
+      const r = Math.random();
+      if (r < .3) S.obs.push({ kind: 'snake', x: ox, w: 34, h: 22, ph: Math.random() * 6 });
+      else if (r < .5) S.obs.push({ kind: 'spikes', x: ox, w: 40, h: 18 });
+      else if (r < .65 && lvl > .15) S.obs.push({ kind: 'stone', x: ox + 200, w: 34, h: 34, vx: -2 - Math.random() * 2, rot: 0 });
+      if (Math.random() < .7) for (let k = 0; k < 3; k++) S.items.push({ kind: 'act', x: ox + 70 + k * 34, y: GROUND - 60 - (k === 1 ? 26 : 0) - (Math.random() < .3 ? 70 : 0) });
+      if (Math.random() < .06) S.items.push({ kind: 'star', x: ox + 120, y: GROUND - 150 });
+      ox += 230 + Math.random() * 260 - lvl * 60;
+    }
+    if (gap) for (let k = 0; k < 3; k++) S.items.push({ kind: 'act', x: end + gap / 2 - 30 + k * 30, y: GROUND - 120 - Math.sin(k / 2 * Math.PI) * 30 });
+    end = x + w;
+  }
+}
+
+function groundAt(wx) { return S.segs.some((s) => wx > s.x + 6 && wx < s.x + s.w - 6); }
+
+// ---------- керування ----------
+function jump() {
+  if (!S || S.over) return;
+  audio();
+  if (S.onGround) { S.vy = -12.8; S.jumps = 1; S.onGround = false; SFX.jump(); haptic('light'); }
+  else if (S.jumps < 2) { S.vy = -11.5; S.jumps = 2; SFX.jump2(); haptic('light'); burst(S.x + S.w / 2, S.y + S.h, ['💨'], 4); }
+}
+c.addEventListener('touchstart', (e) => { e.preventDefault(); jump(); }, { passive: false });
+c.addEventListener('mousedown', jump);
+window.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.key === 'ArrowUp') jump(); });
+
+function speak(t, who) { S.say = t; S.sayT = 1.6; S.sayWho = who; }
+function burst(x, y, list, n) { for (let i = 0; i < n; i++) S.parts.push({ x, y, vx: (Math.random() - .5) * 6, vy: -Math.random() * 5, t: 1, e: rnd(list) }); }
+
+// ---------- цикл ----------
+function loop(now) {
+  const dt = Math.min(2, (now - last) / 16.67); last = now;
+  if (!S.over) update(dt);
+  draw();
+  raf = requestAnimationFrame(loop);
+}
+
+function hurt(o) {
+  if (S.inv > 0 || S.star > 0) return;
+  S.lives--; S.inv = 90; SFX.hurt(); haptic('heavy');
+  S.dudTarget = Math.min(S.x - 40, S.dudTarget + W * .12);
+  speak(rnd(DUD_SAYS), 'd');
+  burst(S.x + S.w / 2, S.y + S.h / 2, ['💥', '⭐'], 6);
+  if (o) o.hit = true;
+  hud();
+  if (S.lives <= 0) finish('caught');
+}
+
+function update(dt) {
+  S.t += dt;
+  S.speed = Math.min(11, 5.2 + S.dist / 1800);
+  const mv = S.speed * dt;
+  S.dist += mv;
+  // гравітація
+  S.vy += .62 * dt; S.y += S.vy * dt;
+  const footX = S.dist + S.x + S.w * .5;
+  const floor = GROUND - S.h;
+  if (S.y >= floor && groundAt(footX) && S.y - S.vy * dt <= floor + 14) { S.y = floor; S.vy = 0; S.onGround = true; S.jumps = 0; }
+  else S.onGround = false;
+  if (S.y > H + 40) return finish('fall');
+  if (S.inv > 0) S.inv -= dt;
+  if (S.star > 0) S.star -= dt;
+
+  // перешкоди
+  const mx = S.dist + S.x + S.w * .25, mw = S.w * .5, my = S.y + S.h * .15, mh = S.h * .82;
+  for (const o of S.obs) {
+    if (o.kind === 'stone') { o.x += o.vx * dt; o.rot += o.vx * dt / 17; }
+    if (o.hit) continue;
+    const oy = GROUND - o.h;
+    if (mx < o.x + o.w && mx + mw > o.x && my < oy + o.h && my + mh > oy + 4) {
+      if (S.star > 0) { o.hit = true; burst(o.x - S.dist, oy, ['💫', '✨'], 6); S.acts += 2; continue; }
+      hurt(o);
+    }
+  }
+  for (const it of S.items) {
+    if (it.got) continue;
+    if (Math.abs(it.x - (S.dist + S.x + S.w / 2)) < S.w * .55 && Math.abs(it.y - (S.y + S.h / 2)) < S.h * .55) {
+      it.got = true;
+      if (it.kind === 'act') { S.acts++; SFX.act(); if (S.acts % 15 === 0) speak(rnd(MARGO_SAYS), 'm'); burst(it.x - S.dist, it.y, ['✨'], 3); }
+      else { S.star = 360; SFX.star(); haptic('medium'); speak('Печатка! Мене не спинити!', 'm'); }
+      hud();
+    }
+  }
+  S.obs = S.obs.filter((o) => o.x - S.dist > -200);
+  S.items = S.items.filter((i) => i.x - S.dist > -100);
+  S.segs = S.segs.filter((s) => s.x + s.w - S.dist > -200);
+  gen();
+
+  // Дуденко поступово відстає, якщо Марго не помиляється
+  S.dudTarget = Math.max(-60, S.dudTarget - .05 * dt);
+  S.dudX += (S.dudTarget - S.dudX) * .05 * dt;
+  if (Math.random() < .002 * dt) speak(rnd(DUD_SAYS), 'd');
+
+  for (const q of S.parts) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += .25 * dt; q.t -= .02 * dt; }
+  S.parts = S.parts.filter((q) => q.t > 0);
+  S.sayT -= dt / 60;
+  $('dist').textContent = Math.floor(S.dist / 10);
+}
+
+function hud() {
+  $('acts').textContent = S.acts;
+  $('lives').textContent = '⏱️'.repeat(Math.max(0, S.lives)) + '·'.repeat(3 - Math.max(0, S.lives));
+}
+
+// ---------- малювання ----------
+function draw() {
+  if (!S) return;
+  const t = S.t, off = S.dist;
+  // небо
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#f6c76b'); g.addColorStop(.45, '#9fd0a8'); g.addColorStop(1, '#2d5a3a');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // далекі гори-піраміди
+  ctx.fillStyle = 'rgba(70,110,80,.5)';
+  for (let i = -1; i < 6; i++) { const x = i * 220 - (off * .1) % 220; ctx.beginPath(); ctx.moveTo(x, GROUND - 40); ctx.lineTo(x + 70, GROUND - 230); ctx.lineTo(x + 90, GROUND - 230); ctx.lineTo(x + 160, GROUND - 40); ctx.fill(); ctx.fillRect(x + 72, GROUND - 250, 16, 20); }
+  // водоспад
+  const wx = ((W * .8 - off * .2) % (W * 1.6) + W * 1.6) % (W * 1.6) - W * .3;
+  ctx.fillStyle = 'rgba(200,235,255,.55)'; ctx.fillRect(wx, GROUND - 260, 26, 230);
+  ctx.fillStyle = 'rgba(255,255,255,.5)'; for (let y = 0; y < 230; y += 18) ctx.fillRect(wx + 4 + (y % 3) * 5, GROUND - 260 + ((y + t * 4) % 230), 4, 10);
+  // ближні колони храму
+  for (let i = -1; i < 5; i++) {
+    const x = i * 300 - (off * .35) % 300;
+    ctx.fillStyle = 'rgba(120,100,70,.55)'; ctx.fillRect(x + 40, GROUND - 170, 34, 170); ctx.fillRect(x + 30, GROUND - 180, 54, 12);
+    ctx.fillStyle = 'rgba(60,110,50,.6)'; ctx.beginPath(); ctx.arc(x + 60, GROUND - 176, 22, 0, 7); ctx.fill();
+  }
+  // ліани
+  ctx.strokeStyle = 'rgba(40,90,40,.8)'; ctx.lineWidth = 3;
+  for (let i = 0; i < 7; i++) { const x = ((i * 137 - off * .6) % (W + 100) + W + 100) % (W + 100) - 50; ctx.beginPath(); ctx.moveTo(x, 0); ctx.quadraticCurveTo(x + 10, 60 + i * 9, x, 110 + i * 14); ctx.stroke(); ctx.fillStyle = '#3f8a3a'; ctx.beginPath(); ctx.ellipse(x, 110 + i * 14, 6, 10, .4, 0, 7); ctx.fill(); }
+
+  // земля: кам'яні плити храму
+  for (const s of S.segs) {
+    const x = s.x - off;
+    if (x > W + 20 || x + s.w < -20) continue;
+    ctx.fillStyle = '#7a6448'; ctx.fillRect(x, GROUND, s.w, H - GROUND);
+    ctx.fillStyle = '#5c8a3a'; ctx.fillRect(x, GROUND - 4, s.w, 8);
+    ctx.strokeStyle = 'rgba(40,30,20,.35)'; ctx.lineWidth = 2;
+    for (let bx = x + 10; bx < x + s.w; bx += 46) { ctx.strokeRect(bx, GROUND + 10, 40, 26); ctx.strokeRect(bx + 20, GROUND + 40, 40, 26); }
+  }
+  // перешкоди
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  for (const o of S.obs) {
+    const x = o.x - off; if (x < -60 || x > W + 60) continue;
+    ctx.globalAlpha = o.hit ? .35 : 1;
+    if (o.kind === 'snake') { ctx.font = '30px system-ui'; ctx.fillText('🐍', x + o.w / 2, GROUND - 2 + Math.sin(t / 6 + o.ph) * 2); }
+    else if (o.kind === 'spikes') { ctx.fillStyle = '#9aa3ab'; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(x + k * 10, GROUND); ctx.lineTo(x + k * 10 + 5, GROUND - o.h); ctx.lineTo(x + k * 10 + 10, GROUND); ctx.fill(); } }
+    else if (o.kind === 'stone') { ctx.save(); ctx.translate(x + 17, GROUND - 17); ctx.rotate(o.rot); ctx.fillStyle = '#8c8478'; ctx.beginPath(); ctx.arc(0, 0, 17, 0, 7); ctx.fill(); ctx.strokeStyle = '#5d564c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-8, -4); ctx.lineTo(6, 6); ctx.stroke(); ctx.restore(); }
+    ctx.globalAlpha = 1;
+  }
+  // предмети
+  for (const it of S.items) {
+    if (it.got) continue;
+    const x = it.x - off; if (x < -30 || x > W + 30) continue;
+    const bob = Math.sin(t / 8 + it.x) * 3;
+    if (it.kind === 'act') { ctx.font = '22px system-ui'; ctx.fillText('📄', x, it.y + 8 + bob); }
+    else { ctx.font = '30px system-ui'; ctx.fillText('⭐', x, it.y + 10 + bob); }
+  }
+  // Дуденко, що женеться
+  if (imgD.complete) {
+    const dh = S.h * 1.05, dw = dh * 300 / 593, dx = S.dudX, dy = GROUND - dh + Math.abs(Math.sin(t / 5)) * -6;
+    if (dx + dw > -10) { ctx.save(); ctx.translate(dx + dw / 2, dy); ctx.rotate(Math.sin(t / 5) * .06); ctx.drawImage(imgD, -dw / 2, 0, dw, dh); ctx.restore(); }
+  }
+  // Марго
+  if (imgM.complete) {
+    const blink = S.inv > 0 && Math.floor(S.inv / 6) % 2 === 0;
+    if (!blink) {
+      ctx.save(); ctx.translate(S.x + S.w / 2, S.y + S.h);
+      const tilt = S.onGround ? Math.sin(t / 3) * .05 : Math.max(-.25, Math.min(.25, S.vy / 40));
+      ctx.rotate(tilt);
+      if (S.star > 0) { ctx.shadowColor = '#ffd84a'; ctx.shadowBlur = 25; }
+      const squash = S.onGround ? 1 + Math.abs(Math.sin(t / 3)) * .03 : 1;
+      ctx.drawImage(imgM, -S.w / 2, -S.h * squash, S.w, S.h * squash);
+      ctx.restore();
+    }
+  }
+  for (const q of S.parts) { ctx.globalAlpha = Math.max(0, q.t); ctx.font = '16px system-ui'; ctx.fillText(q.e, q.x, q.y); }
+  ctx.globalAlpha = 1;
+  // репліка
+  if (S.sayT > 0 && S.say) {
+    ctx.font = '700 12px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+    const tw = ctx.measureText(S.say).width + 16;
+    const ax = S.sayWho === 'd' ? Math.max(8, S.dudX + 10) : S.x + S.w * .3;
+    const bx = Math.min(Math.max(6, ax), W - tw - 6), by = GROUND - S.h - 46;
+    ctx.fillStyle = S.sayWho === 'd' ? '#ff5a4e' : '#fff'; ctx.beginPath(); ctx.roundRect(bx, by, tw, 24, 10); ctx.fill();
+    ctx.fillStyle = S.sayWho === 'd' ? '#fff' : '#111'; ctx.fillText(S.say, bx + 8, by + 16);
+  }
+}
+
+function finish(why) {
+  if (S.over) return;
+  S.over = true;
+  why === 'fall' ? SFX.fall() : SFX.hurt();
+  try { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('error'); } catch (e) {}
+  const m = Math.floor(S.dist / 10), score = m + S.acts * 10;
+  const best = Math.max(score, Number(store.get('margo_best') || 0)); store.set('margo_best', best);
+  setTimeout(() => {
+    $('hud').hidden = true;
+    $('endTitle').textContent = why === 'fall' ? 'Марго впала в яму 😵' : 'Дуденко наздогнав 😤';
+    $('stats').innerHTML = `
+      <div><span>Пробігла</span><b>${m} м</b></div>
+      <div><span>Зібрала актів</span><b>${S.acts}</b></div>
+      <div><span>Бали</span><b>${score}</b></div>
+      <div><span>Рекорд</span><b>${best}</b></div>`;
+    $('verdict').textContent =
+      S.acts >= 150 ? 'Всі акти на місці. Планерка пройшла ідеально 👑' :
+      S.acts >= 60 ? 'Звіт майже повний. Дуденко бурчить, але задоволений.' :
+      S.acts >= 20 ? 'Частину актів зібрано. На планерці будуть питання.' :
+      'Дуденко: «А де акти?!» Планерка буде довгою.';
+    $('end').classList.add('on');
+    Rating.submit('margo', score).then((r) => Rating.render($('topEnd'), r));
+  }, 500);
+}
+
+function start() {
+  audio();
+  document.querySelectorAll('.overlay').forEach((o) => o.classList.remove('on'));
+  $('hud').hidden = false;
+  newGame(); gen(); hud();
+  speak('Де мої акти?!', 'm');
+  cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop);
+}
+$('goBtn').onclick = start;
+$('againBtn').onclick = start;
+newGame(); S.over = true; draw();
+Rating.load('margo').then((r) => Rating.render($('topStart'), r, '🏆 Топ служби', 3));
+</script>
+</body>
+</html>
