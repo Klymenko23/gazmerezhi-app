@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Злий Дуденко</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+<script src="../rating.js"></script>
+<style>
+:root{--bg:#12161c;--panel:#1b2129;--line:#2a323d;--text:#e9edf2;--muted:#8b96a5;--pipe:#f2c230;--pipe-d:#b98d12}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#9fc6e8;color:var(--text);font-family:Unbounded,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;top:10px;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:0 14px;pointer-events:none;z-index:2}
+.hud .box{background:rgba(18,22,28,.72);border-radius:12px;padding:6px 10px}
+.hud small{display:block;font:600 9px 'JetBrains Mono',monospace;color:#b5c0cd;letter-spacing:.1em}
+.hud b{font:800 20px 'JetBrains Mono',monospace}
+.shots{font-size:20px;letter-spacing:2px}
+.overlay{position:fixed;inset:0;z-index:3;display:none;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;padding:24px 20px;text-align:center;background:rgba(12,15,20,.84);backdrop-filter:blur(3px)}
+.overlay.on{display:flex}
+h1{font-size:34px;line-height:1.05;margin:0;font-weight:900}
+h1 span{color:var(--pipe)}
+.kicker{font:600 10.5px 'JetBrains Mono',monospace;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin-bottom:10px}
+.hero{width:120px;height:120px;margin:16px 0;animation:spinny 2.2s ease-in-out infinite}
+@keyframes spinny{50%{transform:rotate(-14deg) translateY(-10px)}}
+.rules{font:12px/1.6 'JetBrains Mono',monospace;color:var(--muted);background:var(--panel);border-radius:14px;padding:12px 14px;margin-bottom:12px;text-align:left;max-width:420px}
+.rules b{color:var(--text)}
+.go{width:100%;max-width:420px;background:var(--pipe);color:#1a1405;border:0;border-radius:14px;padding:17px;font:800 16px Unbounded,sans-serif;cursor:pointer;box-shadow:0 5px 0 var(--pipe-d)}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--pipe-d)}
+.ghost{width:100%;max-width:420px;background:none;border:2px solid var(--line);color:var(--text);border-radius:14px;padding:13px;font:600 13px Unbounded,sans-serif;margin-top:10px;cursor:pointer}
+.stars{font-size:46px;letter-spacing:6px;margin:8px 0}
+.stars .off{filter:grayscale(1) brightness(.5)}
+.stats{background:var(--panel);border-radius:14px;padding:10px 16px;margin:10px 0;font:13px/2 'JetBrains Mono',monospace;width:100%;max-width:420px}
+.stats div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line)}
+.stats div:last-child{border:0}
+.stats b{color:var(--pipe)}
+h2{font-size:24px;margin:0}
+.say{position:fixed;z-index:2;background:#fff;color:#111;font:800 12px 'JetBrains Mono',monospace;padding:6px 9px;border-radius:10px;pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap}
+.say.on{opacity:1}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="hud" hidden>
+  <div class="box"><small>РІВЕНЬ</small><b id="lvl">1</b></div>
+  <div class="box" style="text-align:center"><small>ДУДЕНКИ</small><span class="shots" id="shots"></span></div>
+  <div class="box" style="text-align:right"><small>БАЛИ</small><b id="score">0</b></div>
+</div>
+<div class="say" id="say"></div>
+
+<div class="overlay on" id="start">
+  <div class="kicker">Газмережі · Чернігівська філія</div>
+  <h1>Злий<br><span>Дуденко</span></h1>
+  <img class="hero" src="head.png" alt="Дуденко">
+  <div class="rules">
+    Хтось написав на Дуденка купу <b>пояснювальних</b> 📝 і сховав їх у вежах з ящиків і труб.<br>
+    <b>Тягни Дуденка назад</b> і відпускай. Рогатка зварена з газової труби. Знищ усі пояснювальні!<br>
+    🟫 ящики ламаються · 🟨 труби котяться · ⬜ бетон тримає
+  </div>
+  <div id="topStart"></div>
+  <button class="go" id="goBtn">Заряджай!</button>
+</div>
+
+<div class="overlay" id="levelEnd">
+  <h2 id="leTitle">Рівень пройдено!</h2>
+  <div class="stars" id="leStars"></div>
+  <div class="stats" id="leStats"></div>
+  <button class="go" id="nextBtn">Далі</button>
+  <button class="ghost" id="retryBtn">Ще раз цей рівень</button>
+</div>
+
+<div class="overlay" id="end">
+  <h2 id="endTitle">Всі пояснювальні знищено!</h2>
+  <img class="hero" src="head.png" alt="" style="animation:none">
+  <div class="stats" id="stats"></div>
+  <div id="topEnd"></div>
+  <button class="go" id="againBtn">Грати знову</button>
+</div>
+
+<script>
+const { Engine, Bodies, Body, Composite, Events } = Matter;
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { try { tg.ready(); tg.expand(); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} }
+const haptic = (t) => { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(t); } catch (e) {} };
+const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+// ---------- звук ----------
+let ac = null;
+function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ac && ac.state === 'suspended') ac.resume(); return ac; }
+function tone(f1, f2, dur, type = 'sine', vol = .12, delay = 0) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(f2, 1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .02);
+}
+function noise(dur, freq, vol) {
+  const a = audio(); if (!a) return;
+  const len = a.sampleRate * dur, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq; g.gain.value = vol;
+  s.connect(f).connect(g).connect(a.destination); s.start();
+}
+const SFX = {
+  stretch: () => tone(200, 320, .15, 'triangle', .06),
+  launch: () => { tone(260, 900, .35, 'sawtooth', .1); noise(.2, 1200, .15); },
+  wood: () => { noise(.18, 700, .3); tone(180, 90, .15, 'square', .06); },
+  paper: () => { noise(.25, 3000, .25); tone(900, 1400, .12, 'triangle', .1); },
+  thud: () => tone(120, 60, .12, 'sine', .15),
+  win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, f, .2, 'triangle', .14, i * .12)),
+  lose: () => tone(400, 120, .7, 'sawtooth', .1),
+};
+
+// ---------- полотно ----------
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+let W, H, DPR, GROUND;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight; GROUND = H - 70;
+  c.width = W * DPR; c.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+resize();
+
+const headImg = new Image(); headImg.src = 'head.png';
+const R = 22;                       // радіус Дуденка
+const SAYS = ['За ТО!', 'Тримайтесь!', 'Зая, я лечу!', 'Хто писав пояснювальну?!', 'Ааааа!', 'Я вам покажу!', 'Де мій ключ на 32?!'];
+
+// ---------- рівні ----------
+// x відносно ширини екрана, y відносно землі (вгору мінус)
+const LEVELS = [
+  { shots: 3, build: (b) => {
+    const x = W * .72;
+    b.wood(x - 30, -30, 14, 60); b.wood(x + 30, -30, 14, 60);
+    b.wood(x, -66, 90, 12);
+    b.target(x, -86); b.target(x, -14);
+  }},
+  { shots: 3, build: (b) => {
+    const x = W * .7;
+    b.pipe(x - 34, -32, 14, 64); b.pipe(x + 34, -32, 14, 64);
+    b.wood(x, -70, 96, 12);
+    b.wood(x - 22, -102, 12, 52); b.wood(x + 22, -102, 12, 52);
+    b.wood(x, -134, 70, 12);
+    b.target(x, -16); b.target(x, -88); b.target(x, -152);
+  }},
+  { shots: 4, build: (b) => {
+    const x = W * .66;
+    b.concrete(x - 40, -24, 16, 48); b.concrete(x + 40, -24, 16, 48);
+    b.concrete(x, -56, 110, 14);
+    b.wood(x - 26, -90, 12, 56); b.wood(x + 26, -90, 12, 56);
+    b.pipe(x, -124, 80, 12);
+    b.target(x, -16); b.target(x, -80); b.target(x, -142);
+    const x2 = Math.min(W - 26, x + 92);
+    b.wood(x2, -40, 14, 80); b.target(x2, -96);
+  }},
+  { shots: 4, build: (b) => {
+    const x = W * .62, x2 = Math.min(W - 40, W * .86);
+    for (let i = 0; i < 3; i++) { b.wood(x, -20 - i * 40, 40, 40); }
+    b.target(x, -140);
+    b.pipe(x2 - 24, -40, 12, 80); b.pipe(x2 + 24, -40, 12, 80);
+    b.concrete(x2, -86, 70, 12);
+    b.wood(x2, -118, 12, 52); b.target(x2, -16); b.target(x2 - 20, -160); b.target(x2 + 20, -160);
+    b.wood(x2, -146, 70, 10);
+  }},
+];
+
+// ---------- стан ----------
+let engine, S, raf, last = 0, acc = 0;
+const sling = () => ({ x: Math.max(105, W * .27), y: GROUND - 118 });
+const POWER = .135;
+
+function makeBuilder() {
+  const add = (body, kind, extra = {}) => { body.kind = kind; Object.assign(body, extra); Composite.add(engine.world, body); return body; };
+  return {
+    wood: (x, y, w, h) => add(Bodies.rectangle(x, GROUND + y, w, h, { density: .0015, friction: .6, restitution: .05 }), 'wood', { w, h, hp: 1 }),
+    pipe: (x, y, w, h) => add(Bodies.rectangle(x, GROUND + y, w, h, { density: .003, friction: .3, restitution: .1 }), 'pipe', { w, h }),
+    concrete: (x, y, w, h) => add(Bodies.rectangle(x, GROUND + y, w, h, { density: .006, friction: .9 }), 'concrete', { w, h }),
+    target: (x, y) => add(Bodies.circle(x, GROUND + y, 14, { density: .001, friction: .5, restitution: .2 }), 'target'),
+  };
+}
+
+function startLevel(i) {
+  if (engine) { Composite.clear(engine.world, false); Engine.clear(engine); }
+  engine = Engine.create({ gravity: { x: 0, y: 1 } });
+  engine.positionIterations = 10; engine.velocityIterations = 8;
+  const ground = Bodies.rectangle(W / 2, GROUND + 50, W * 3, 100, { isStatic: true, friction: .9 });
+  ground.kind = 'ground';
+  const wallR = Bodies.rectangle(W + 60, H / 2, 100, H * 3, { isStatic: true }); wallR.kind = 'wall';
+  Composite.add(engine.world, [ground, wallR]);
+  const lvl = LEVELS[i];
+  lvl.build(makeBuilder());
+  S.level = i; S.shotsLeft = lvl.shots; S.levelScore = 0; S.state = 'aim'; S.parts = []; S.calm = 0; S.flying = null;
+  S.settle = 60; // дати вежам осісти, перш ніж рахувати удари
+  newDudenko();
+  Events.on(engine, 'collisionStart', onCollide);
+  hud();
+}
+
+function newDudenko() {
+  const s = sling();
+  const b = Bodies.circle(s.x, s.y, R, { density: .006, restitution: .35, friction: .5, frictionAir: .004, isStatic: true });
+  b.kind = 'dud';
+  Composite.add(engine.world, b);
+  S.dud = b; S.state = 'aim'; S.flyT = 0;
+}
+
+function targets() { return Composite.allBodies(engine.world).filter((b) => b.kind === 'target'); }
+
+function onCollide(ev) {
+  if (S.settle > 0) return;
+  for (const p of ev.pairs) {
+    const a = p.bodyA, b = p.bodyB;
+    const rv = Math.hypot(a.velocity.x - b.velocity.x, a.velocity.y - b.velocity.y);
+    for (const [x, y] of [[a, b], [b, a]]) {
+      if (x.kind === 'target' && !x.dead && (rv > 2.6 || (y.kind === 'dud' && rv > 1.2))) killTarget(x);
+      if (x.kind === 'wood' && !x.dead && rv > (y.kind === 'dud' ? 6.5 : 9)) breakWood(x);
+    }
+    if ((a.kind === 'dud' || b.kind === 'dud') && rv > 4) { SFX.thud(); haptic('light'); }
+  }
+}
+
+function burst(x, y, list, n, color) {
+  for (let i = 0; i < n; i++) S.parts.push({ x, y, vx: (Math.random() - .5) * 7, vy: -Math.random() * 6 - 1, t: 1, e: rnd(list), r: Math.random() * 6, color });
+}
+function popText(x, y, text) { S.parts.push({ x, y, vx: 0, vy: -1.2, t: 1.2, text }); }
+
+function killTarget(b) {
+  b.dead = true; Composite.remove(engine.world, b);
+  S.levelScore += 500; SFX.paper(); haptic('medium');
+  burst(b.position.x, b.position.y, ['📄', '📝', '✂️'], 9);
+  popText(b.position.x, b.position.y - 20, '+500');
+  hud();
+}
+function breakWood(b) {
+  b.dead = true; Composite.remove(engine.world, b);
+  S.levelScore += 50; SFX.wood();
+  burst(b.position.x, b.position.y, ['🪵', '💥'], 5);
+  hud();
+}
+
+// ---------- керування рогаткою ----------
+let drag = null;
+function pt(e) { const t = e.touches ? e.touches[0] || e.changedTouches[0] : e; return { x: t.clientX, y: t.clientY }; }
+function down(e) {
+  if (!S || S.state !== 'aim') return;
+  e.preventDefault(); audio();
+  const p = pt(e), s = sling();
+  if (Math.hypot(p.x - s.x, p.y - s.y) < 90) { drag = p; SFX.stretch(); }
+}
+function move(e) {
+  if (!drag) return; e.preventDefault();
+  const p = pt(e), s = sling();
+  let dx = p.x - s.x, dy = p.y - s.y; const d = Math.hypot(dx, dy), max = 95;
+  if (d > max) { dx *= max / d; dy *= max / d; }
+  Body.setPosition(S.dud, { x: Math.max(R + 4, s.x + dx), y: Math.min(GROUND - R, s.y + dy) });
+}
+function up(e) {
+  if (!drag) return; e && e.preventDefault(); drag = null;
+  const s = sling(), dx = s.x - S.dud.position.x, dy = s.y - S.dud.position.y;
+  if (Math.hypot(dx, dy) < 14) { Body.setPosition(S.dud, s); return; }
+  Body.setStatic(S.dud, false);
+  Body.setVelocity(S.dud, { x: dx * POWER, y: dy * POWER });
+  Body.setAngularVelocity(S.dud, -.15);
+  S.state = 'fly'; S.flyT = 0; S.shotsLeft--; S.trail = [];
+  SFX.launch(); haptic('heavy'); speak(rnd(SAYS));
+  hud();
+}
+c.addEventListener('touchstart', down, { passive: false });
+c.addEventListener('touchmove', move, { passive: false });
+c.addEventListener('touchend', up, { passive: false });
+c.addEventListener('mousedown', down); window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
+
+function speak(t) {
+  const el = document.getElementById('say'); el.textContent = t; el.classList.add('on');
+  clearTimeout(speak.t); speak.t = setTimeout(() => el.classList.remove('on'), 1400);
+}
+
+// ---------- цикл ----------
+function loop(now) {
+  const dt = Math.min(50, now - last); last = now; acc += dt;
+  while (acc >= 1000 / 60) { step(); acc -= 1000 / 60; }
+  draw();
+  raf = requestAnimationFrame(loop);
+}
+
+function step() {
+  if (!engine || S.state === 'done') return;
+  Engine.update(engine, 1000 / 60);
+  if (S.settle > 0) S.settle--;
+  for (const q of S.parts) { q.x += q.vx; q.y += q.vy; q.vy += q.text ? 0 : .25; q.t -= .02; }
+  S.parts = S.parts.filter((q) => q.t > 0);
+  // пояснювальні, що впали з екрана або сильно перекинулись на землю
+  for (const t of targets()) if (t.position.y > GROUND + 30 || t.position.x < -40 || t.position.x > W + 40) killTarget(t);
+
+  if (S.state === 'fly') {
+    S.flyT++;
+    if (S.flyT % 3 === 0) S.trail.push({ x: S.dud.position.x, y: S.dud.position.y });
+    const sp = Math.hypot(S.dud.velocity.x, S.dud.velocity.y);
+    S.calm = sp < .25 ? S.calm + 1 : 0;
+    const out = S.dud.position.x > W + 60 || S.dud.position.x < -60 || S.dud.position.y > H + 60;
+    if (S.calm > 50 || out || S.flyT > 60 * 7) endShot();
+  }
+}
+
+function endShot() {
+  Composite.remove(engine.world, S.dud);
+  if (!targets().length) return levelDone(true);
+  if (S.shotsLeft <= 0) { S.state = 'wait'; setTimeout(() => { if (!targets().length) levelDone(true); else levelDone(false); }, 900); return; }
+  newDudenko();
+}
+
+function levelDone(win) {
+  if (S.state === 'done') return;
+  S.state = 'done';
+  const bonus = win ? S.shotsLeft * 1000 : 0;
+  S.levelScore += bonus;
+  S.total += S.levelScore;
+  const lvl = LEVELS[S.level];
+  const stars = !win ? 0 : S.shotsLeft >= lvl.shots - 1 ? 3 : S.shotsLeft >= 1 ? 2 : 1;
+  S.stars[S.level] = Math.max(S.stars[S.level] || 0, stars);
+  hud();
+  document.getElementById('leTitle').textContent = win ? rnd(['Рівень пройдено! 💪', 'Пояснювальних більше нема!', 'Маргошка задоволена 😎']) : 'Пояснювальні вистояли 😬';
+  document.getElementById('leStars').innerHTML = [0, 1, 2].map((i) => `<span class="${i < stars ? '' : 'off'}">⭐</span>`).join('');
+  document.getElementById('leStats').innerHTML = `
+    <div><span>Рівень</span><b>${S.level + 1} з ${LEVELS.length}</b></div>
+    <div><span>Бонус за Дуденків</span><b>${bonus}</b></div>
+    <div><span>Бали за рівень</span><b>${S.levelScore}</b></div>
+    <div><span>Разом</span><b>${S.total}</b></div>`;
+  document.getElementById('nextBtn').textContent = win ? (S.level + 1 < LEVELS.length ? 'Далі' : 'Фініш') : 'Ще раз';
+  document.getElementById('nextBtn').onclick = () => {
+    if (!win) return retry();
+    if (S.level + 1 < LEVELS.length) { hide(); startLevel(S.level + 1); }
+    else finish();
+  };
+  document.getElementById('levelEnd').classList.add('on');
+  win ? (SFX.win(), haptic('heavy')) : SFX.lose();
+}
+function retry() { S.total -= S.levelScore; hide(); startLevel(S.level); }
+function hide() { document.querySelectorAll('.overlay').forEach((o) => o.classList.remove('on')); }
+
+function finish() {
+  hide();
+  document.getElementById('hud').hidden = true;
+  const best = Math.max(S.total, Number(store.get('birds_best') || 0)); store.set('birds_best', best);
+  const stars = S.stars.reduce((a, b) => a + (b || 0), 0);
+  document.getElementById('stats').innerHTML = `
+    <div><span>Зірок</span><b>${stars} з ${LEVELS.length * 3}</b></div>
+    <div><span>Бали</span><b>${S.total}</b></div>
+    <div><span>Рекорд</span><b>${best}</b></div>`;
+  document.getElementById('end').classList.add('on');
+  Rating.submit('birds', S.total).then((r) => Rating.render(document.getElementById('topEnd'), r));
+}
+
+function hud() {
+  document.getElementById('lvl').textContent = (S.level + 1) + '/' + LEVELS.length;
+  document.getElementById('score').textContent = S.total + S.levelScore;
+  document.getElementById('shots').innerHTML = '🧑🏻‍🦲'.repeat(Math.max(0, S.shotsLeft)) || '—';
+}
+
+// ---------- малювання ----------
+function rect(b, fill, stroke, deco) {
+  ctx.save(); ctx.translate(b.position.x, b.position.y); ctx.rotate(b.angle);
+  ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(-b.w / 2, -b.h / 2, b.w, b.h, 3); ctx.fill(); ctx.stroke();
+  deco && deco(b); ctx.restore();
+}
+function draw() {
+  // небо і місто
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#7fb6e6'); g.addColorStop(1, '#d8ebf7');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(60,80,110,.22)';
+  const bw = [60, 44, 80, 52, 70, 40, 64];
+  let x = -10; for (let i = 0; x < W; i++) { const w = bw[i % bw.length], h = 90 + (i * 47) % 120; ctx.fillRect(x, GROUND - h, w, h); x += w + 8; }
+  // газопровід на фоні
+  ctx.fillStyle = '#e8b923'; ctx.fillRect(0, GROUND - 46, W, 7);
+  for (let px = 20; px < W; px += 70) { ctx.fillStyle = '#9a7a12'; ctx.fillRect(px, GROUND - 46, 5, 46); }
+  // земля
+  ctx.fillStyle = '#5c8a3a'; ctx.fillRect(0, GROUND, W, 8);
+  ctx.fillStyle = '#6b5136'; ctx.fillRect(0, GROUND + 8, W, H - GROUND);
+  ctx.font = '700 10px "JetBrains Mono", monospace'; ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.textAlign = 'left';
+  ctx.fillText('ГАЗМЕРЕЖІ · ЧЕРНІГІВСЬКА ФІЛІЯ', 12, H - 18);
+
+  if (!engine) return;
+  const s = sling();
+  // рогатка з газової труби: задня стійка
+  ctx.strokeStyle = '#b98d12'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(s.x + 10, GROUND); ctx.lineTo(s.x + 10, s.y + 30); ctx.lineTo(s.x + 18, s.y - 6); ctx.stroke();
+
+  // прогноз траєкторії
+  if (drag && S.dud) {
+    let px = S.dud.position.x, py = S.dud.position.y, vx = (s.x - px) * POWER, vy = (s.y - py) * POWER;
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    for (let i = 0; i < 30; i++) {
+      for (let k = 0; k < 2; k++) { vy += .267; vx *= .996; vy *= .996; px += vx; py += vy; }
+      if (i % 2 === 0) { ctx.beginPath(); ctx.arc(px, py, 3 - i * .05, 0, 7); ctx.fill(); }
+    }
+  }
+  // слід польоту
+  if (S.trail) { ctx.fillStyle = 'rgba(255,255,255,.7)'; for (const t of S.trail) { ctx.beginPath(); ctx.arc(t.x, t.y, 2.5, 0, 7); ctx.fill(); } }
+
+  for (const b of Composite.allBodies(engine.world)) {
+    if (b.kind === 'wood') rect(b, '#b07a43', '#6e4720', (b) => { ctx.strokeStyle = 'rgba(80,45,15,.45)'; ctx.lineWidth = 1; const n = Math.max(1, Math.floor(Math.max(b.w, b.h) / 18)); for (let i = 1; i <= n; i++) { ctx.beginPath(); if (b.w > b.h) { ctx.moveTo(-b.w / 2 + i * b.w / (n + 1), -b.h / 2 + 2); ctx.lineTo(-b.w / 2 + i * b.w / (n + 1), b.h / 2 - 2); } else { ctx.moveTo(-b.w / 2 + 2, -b.h / 2 + i * b.h / (n + 1)); ctx.lineTo(b.w / 2 - 2, -b.h / 2 + i * b.h / (n + 1)); } ctx.stroke(); } });
+    else if (b.kind === 'pipe') rect(b, '#f2c230', '#9a7a12', (b) => { ctx.fillStyle = 'rgba(255,255,255,.4)'; if (b.w > b.h) ctx.fillRect(-b.w / 2 + 3, -b.h / 2 + 2, b.w - 6, 2); else ctx.fillRect(-b.w / 2 + 2, -b.h / 2 + 3, 2, b.h - 6); });
+    else if (b.kind === 'concrete') rect(b, '#a9b0b8', '#6c737b', (b) => { ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(-b.w / 2 + 4, -2, 6, 4); ctx.fillRect(b.w / 2 - 12, -b.h / 2 + 4, 5, 3); });
+    else if (b.kind === 'target') {
+      ctx.save(); ctx.translate(b.position.x, b.position.y); ctx.rotate(b.angle);
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#c33'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 14, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.font = '16px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('📝', 0, 1);
+      ctx.restore();
+    }
+  }
+  // гумка
+  if (S.state === 'aim' && S.dud) {
+    ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(s.x + 18, s.y - 6); ctx.lineTo(S.dud.position.x, S.dud.position.y); ctx.lineTo(s.x - 14, s.y - 6); ctx.stroke();
+  }
+  // Дуденко
+  if (S.dud && Composite.get(engine.world, S.dud.id, 'body') && headImg.complete) {
+    ctx.save(); ctx.translate(S.dud.position.x, S.dud.position.y); ctx.rotate(S.dud.angle);
+    ctx.drawImage(headImg, -R - 2, -R - 2, R * 2 + 4, R * 2 + 4); ctx.restore();
+  }
+  // передня стійка рогатки
+  ctx.strokeStyle = '#f2c230'; ctx.lineWidth = 9;
+  ctx.beginPath(); ctx.moveTo(s.x - 6, GROUND); ctx.lineTo(s.x - 6, s.y + 30); ctx.lineTo(s.x - 14, s.y - 6); ctx.stroke();
+  ctx.fillStyle = '#9a7a12'; ctx.fillRect(s.x - 14, s.y + 24, 32, 8);
+
+  for (const q of S.parts) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, q.t));
+    if (q.text) { ctx.font = '900 18px Unbounded, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#1a1405'; ctx.strokeText(q.text, q.x, q.y); ctx.fillStyle = '#f2c230'; ctx.fillText(q.text, q.x, q.y); }
+    else { ctx.font = '16px system-ui'; ctx.textAlign = 'center'; ctx.fillText(q.e, q.x, q.y); }
+  }
+  ctx.globalAlpha = 1;
+
+  // підказка на першому пострілі
+  if (S.state === 'aim' && S.level === 0 && S.shotsLeft === LEVELS[0].shots && !drag) {
+    ctx.font = '700 13px "JetBrains Mono", monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#1a1f27';
+    ctx.fillText('👈 тягни Дуденка назад і відпускай', W / 2, 110);
+  }
+  // бульбашка над Дуденком
+  const say = document.getElementById('say');
+  if (S.dud) { say.style.left = Math.min(W - say.offsetWidth - 6, Math.max(6, S.dud.position.x - say.offsetWidth / 2)) + 'px'; say.style.top = (S.dud.position.y - R - 34) + 'px'; }
+}
+
+function start() {
+  audio(); hide();
+  document.getElementById('hud').hidden = false;
+  S = { total: 0, stars: [], parts: [] };
+  startLevel(0);
+  cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop);
+}
+
+document.getElementById('goBtn').onclick = start;
+document.getElementById('againBtn').onclick = start;
+document.getElementById('retryBtn').onclick = retry;
+window.addEventListener('resize', () => { resize(); });
+S = { parts: [] }; draw();
+Rating.load('birds').then((r) => Rating.render(document.getElementById('topStart'), r, '🏆 Топ служби', 3));
+</script>
+</body>
+</html>
