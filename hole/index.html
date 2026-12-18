@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Вир Марго</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="../rating.js"></script>
+<style>
+:root{--panel:#1d1838;--line:#3a3268;--text:#f1eefe;--muted:#a59fd0;--pink:#ff6fb5;--pink-d:#b83d7c;--gold:#ffd34d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#2a2357;color:var(--text);font-family:Unbounded,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;top:10px;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:0 12px;pointer-events:none;z-index:2;gap:8px}
+.box{background:rgba(20,16,44,.72);border-radius:12px;padding:6px 10px}
+.box small{display:block;font:600 9px 'JetBrains Mono',monospace;color:#c3bdf0;letter-spacing:.1em}
+.box b{font:800 18px 'JetBrains Mono',monospace}
+.board{font:700 11px/1.6 'JetBrains Mono',monospace;min-width:130px}
+.board div{display:flex;justify-content:space-between;gap:10px}
+.board .me{color:var(--gold)}
+.overlay{position:fixed;inset:0;z-index:3;display:none;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;padding:22px 18px;text-align:center;background:rgba(24,19,52,.9);backdrop-filter:blur(3px)}
+.overlay.on{display:flex}
+.kicker{font:600 10.5px 'JetBrains Mono',monospace;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+h1{font-size:40px;line-height:1;margin:0;font-weight:900}
+h1 span{color:var(--pink)}
+h2{font-size:24px;margin:0 0 6px}
+.hero{position:relative;width:200px;height:200px;margin:16px 0}
+.hero .vortex{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#0b0820 35%,#3c2a8a 60%,#ff6fb5 72%,transparent 74%);animation:spin 2s linear infinite}
+.hero img{position:absolute;left:50%;top:50%;width:120px;transform:translate(-50%,-62%)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rules{font:12px/1.6 'JetBrains Mono',monospace;color:var(--muted);background:var(--panel);border-radius:14px;padding:12px 14px;margin-bottom:12px;text-align:left;max-width:420px}
+.rules b{color:var(--text)}
+.go{width:100%;max-width:420px;background:var(--pink);color:#2a0c1c;border:0;border-radius:14px;padding:16px;font:800 16px Unbounded,sans-serif;cursor:pointer;box-shadow:0 5px 0 var(--pink-d)}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--pink-d)}
+.stats{background:var(--panel);border-radius:14px;padding:10px 16px;margin:10px 0;font:13px/2 'JetBrains Mono',monospace;width:100%;max-width:420px}
+.stats div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line)}
+.stats div:last-child{border:0}
+.stats b{color:var(--gold)}
+.medal{font-size:56px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="hud" hidden>
+  <div class="box"><small>ЧАС</small><b id="time">2:00</b></div>
+  <div class="box board" id="board"></div>
+</div>
+
+<div class="overlay on" id="start">
+  <div class="kicker">Служба ВБГО · Чернігів</div>
+  <h1>Вир<br><span>Марго</span></h1>
+  <div class="hero"><div class="vortex"></div><img src="../margo/margo.png" alt=""></div>
+  <div class="rules">
+    У службі безлад: папери, стільці, принтери скрізь. Марго запускає <b>вир</b>, який ковтає все.<br>
+    <b>Веди пальцем</b>, і вир поїде туди. Ковтай дрібне, росте вир, і стає під силу ковтати все більше: шафи, автівки, будки ГРП.<br>
+    Обережно: поруч вири <b>Дуденка</b> і <b>Петровича</b>. Більший ковтає меншого! ⏱️ 2 хвилини.
+  </div>
+  <div id="topStart"></div>
+  <button class="go" id="goBtn">Закрутити!</button>
+</div>
+
+<div class="overlay" id="end">
+  <div class="medal" id="medal"></div>
+  <h2 id="endTitle"></h2>
+  <div class="stats" id="stats"></div>
+  <div id="topEnd"></div>
+  <button class="go" id="againBtn">Ще раз</button>
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { try { tg.ready(); tg.expand(); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} }
+const haptic = (t) => { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(t); } catch (e) {} };
+const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+const $ = (id) => document.getElementById(id);
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+let ac = null;
+function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ac && ac.state === 'suspended') ac.resume(); return ac; }
+function tone(f1, f2, dur, type = 'sine', vol = .08, delay = 0) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(f2, 1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .02);
+}
+let lastPop = 0;
+const SFX = {
+  pop: (size) => { const n = performance.now(); if (n - lastPop < 40) return; lastPop = n; tone(900 - Math.min(600, size * 8), 200, .12, 'sine', .07); },
+  level: () => [520, 660, 880].forEach((f, i) => tone(f, f, .12, 'triangle', .1, i * .08)),
+  eat: () => { tone(200, 60, .5, 'sawtooth', .12); tone(600, 1200, .3, 'triangle', .1, .1); },
+  lose: () => tone(400, 80, .9, 'sawtooth', .12),
+};
+
+const c = $('c'), ctx = c.getContext('2d');
+let W, H, DPR;
+function resize() { DPR = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight; c.width = W * DPR; c.height = H * DPR; }
+resize(); window.addEventListener('resize', resize);
+const imgM = new Image(); imgM.src = '../margo/margo.png';
+const imgD = new Image(); imgD.src = '../birds/head.png';
+
+// предмети: смайлик, радіус, очки
+const KINDS = [
+  { e: '📄', r: 7, p: 1 }, { e: '📝', r: 8, p: 1 }, { e: '🖊️', r: 6, p: 1 }, { e: '☕', r: 9, p: 2 },
+  { e: '📁', r: 11, p: 3 }, { e: '🔧', r: 11, p: 3 }, { e: '🧯', r: 14, p: 5 }, { e: '🪑', r: 17, p: 8 },
+  { e: '🖨️', r: 20, p: 12 }, { e: '🗄️', r: 26, p: 20 }, { e: '🛢️', r: 30, p: 25 }, { e: '🚗', r: 40, p: 45 },
+  { e: '🚚', r: 52, p: 70 }, { e: '🏠', r: 70, p: 120 }, { e: '🏭', r: 95, p: 220 },
+];
+const WORLD = 2600;
+let S, raf, last = 0;
+
+function newGame() {
+  const items = [];
+  // скупчення дрібниць, як натовпи
+  for (let k = 0; k < 70; k++) {
+    const cx = Math.random() * WORLD, cy = Math.random() * WORLD, kind = rnd(KINDS.slice(0, 4)), n = 12 + Math.floor(Math.random() * 18);
+    for (let i = 0; i < n; i++) items.push(mk(kind, cx + (Math.random() - .5) * 120, cy + (Math.random() - .5) * 120));
+  }
+  for (let i = 0; i < 700; i++) {
+    const roll = Math.random();
+    const kind = roll < .45 ? rnd(KINDS.slice(4, 8)) : roll < .8 ? rnd(KINDS.slice(8, 11)) : roll < .96 ? rnd(KINDS.slice(11, 13)) : rnd(KINDS.slice(13));
+    items.push(mk(kind, Math.random() * WORLD, Math.random() * WORLD));
+  }
+  const hole = (name, x, y, color, ai, img) => ({ name, x, y, r: 26, score: 0, vx: 0, vy: 0, color, ai, img, alive: true, tx: x, ty: y, think: 0, spin: 0 });
+  S = {
+    items, falling: [], t: 120, over: false,
+    holes: [
+      hole('Марго', WORLD / 2, WORLD / 2, '#ff6fb5', false, imgM),
+      hole('Дуденко', WORLD * .25, WORLD * .3, '#f2c230', true, imgD),
+      hole('Петрович', WORLD * .75, WORLD * .7, '#5fd38d', true, null),
+      hole('Сироватка', WORLD * .3, WORLD * .78, '#5fb8ff', true, null),
+    ],
+    touch: null, cam: { x: WORLD / 2, y: WORLD / 2, z: 1 }, msg: '', msgT: 0, lastLevel: 0,
+  };
+  S.me = S.holes[0];
+}
+function mk(kind, x, y) { return { ...kind, x: Math.max(20, Math.min(WORLD - 20, x)), y: Math.max(20, Math.min(WORLD - 20, y)), a: Math.random() * 6 }; }
+
+function grow(h, pts) { h.score += pts; h.r = 26 + Math.sqrt(h.score) * 3; }
+
+// ---------- керування: вир їде у бік пальця від точки дотику ----------
+function tStart(e) { e.preventDefault(); audio(); const t = e.touches ? e.touches[0] : e; S.touch = { sx: t.clientX, sy: t.clientY, x: t.clientX, y: t.clientY }; }
+function tMove(e) { if (!S.touch) return; e.preventDefault(); const t = e.touches ? e.touches[0] : e; S.touch.x = t.clientX; S.touch.y = t.clientY; }
+function tEnd() { if (S) S.touch = null; }
+c.addEventListener('touchstart', tStart, { passive: false });
+c.addEventListener('touchmove', tMove, { passive: false });
+c.addEventListener('touchend', tEnd);
+c.addEventListener('mousedown', tStart); window.addEventListener('mousemove', (e) => { if (e.buttons) tMove(e); }); window.addEventListener('mouseup', tEnd);
+
+function say(t) { S.msg = t; S.msgT = 2; }
+
+function loop(now) {
+  const dt = Math.min(2.5, (now - last) / 16.67); last = now;
+  if (!S.over) update(dt);
+  draw();
+  raf = requestAnimationFrame(loop);
+}
+
+function update(dt) {
+  S.t -= dt / 60;
+  if (S.t <= 0) return finish('time');
+  const me = S.me;
+  // рух гравця
+  if (S.touch && me.alive) {
+    let dx = S.touch.x - S.touch.sx, dy = S.touch.y - S.touch.sy; const d = Math.hypot(dx, dy);
+    if (d > 6) { const sp = Math.min(1, d / 50) * (4.2 - Math.min(1.8, me.r / 120)); me.vx += (dx / d * sp - me.vx) * .25 * dt; me.vy += (dy / d * sp - me.vy) * .25 * dt; }
+  } else { me.vx *= Math.pow(.85, dt); me.vy *= Math.pow(.85, dt); }
+  // боти
+  for (const h of S.holes) {
+    if (!h.ai || !h.alive) continue;
+    h.think -= dt;
+    if (h.think <= 0) {
+      h.think = 40 + Math.random() * 40;
+      // тікати від більшого гравця або шукати їжу
+      const threat = S.holes.find((o) => o !== h && o.alive && o.r > h.r * 1.15 && Math.hypot(o.x - h.x, o.y - h.y) < 300);
+      const prey = S.holes.find((o) => o !== h && o.alive && h.r > o.r * 1.2 && Math.hypot(o.x - h.x, o.y - h.y) < 350);
+      if (threat) { h.tx = h.x + (h.x - threat.x) * 2; h.ty = h.y + (h.y - threat.y) * 2; }
+      else if (prey) { h.tx = prey.x; h.ty = prey.y; }
+      else {
+        let best = null, bd = 1e9;
+        for (let i = 0; i < 60; i++) { const it = S.items[(Math.random() * S.items.length) | 0]; if (!it || it.r > h.r * .85) continue; const dd = Math.hypot(it.x - h.x, it.y - h.y) - it.p * 6; if (dd < bd) { bd = dd; best = it; } }
+        if (best) { h.tx = best.x; h.ty = best.y; }
+      }
+    }
+    const dx = h.tx - h.x, dy = h.ty - h.y, d = Math.hypot(dx, dy) || 1;
+    const sp = (3.2 - Math.min(1.5, h.r / 130)) * .92;
+    h.vx += (dx / d * sp - h.vx) * .12 * dt; h.vy += (dy / d * sp - h.vy) * .12 * dt;
+  }
+  for (const h of S.holes) {
+    if (!h.alive) continue;
+    h.x = Math.max(h.r * .6, Math.min(WORLD - h.r * .6, h.x + h.vx * dt));
+    h.y = Math.max(h.r * .6, Math.min(WORLD - h.r * .6, h.y + h.vy * dt));
+    h.spin += .08 * dt;
+  }
+  // ковтання предметів
+  for (let i = S.items.length - 1; i >= 0; i--) {
+    const it = S.items[i];
+    for (const h of S.holes) {
+      if (!h.alive || it.r > h.r * .85) continue;
+      const d = Math.hypot(it.x - h.x, it.y - h.y);
+      if (d < h.r - it.r * .3) {
+        S.items.splice(i, 1);
+        S.falling.push({ ...it, hx: h.x, hy: h.y, h, t: 1 });
+        grow(h, it.p);
+        if (h === me) { SFX.pop(it.r); if (it.r >= 40) { haptic('medium'); say(rnd(['Ням!', 'Ого, ' + it.e + '!', 'Ще!', 'Смачно!'])); } }
+        break;
+      } else if (d < h.r + it.r) {
+        // притягування до краю
+        const pull = .6 * dt; it.x += (h.x - it.x) / d * pull; it.y += (h.y - it.y) / d * pull;
+      }
+    }
+  }
+  // вир ковтає вир
+  for (const a of S.holes) for (const b of S.holes) {
+    if (a === b || !a.alive || !b.alive || a.r < b.r * 1.18) continue;
+    if (Math.hypot(a.x - b.x, a.y - b.y) < a.r - b.r * .4) {
+      b.alive = false; grow(a, Math.round(b.score * .6) + 30);
+      if (a === me) { SFX.eat(); haptic('heavy'); say(`Проковтнула ${b.name}а! 😈`); }
+      else if (b === me) { SFX.lose(); return finish('eaten', a); }
+      else say(`${a.name} проковтнув ${b.name}а`);
+    }
+  }
+  // відродження ботів
+  for (const h of S.holes) if (!h.alive && h.ai && Math.random() < .004 * dt) { h.alive = true; h.r = 26; h.score = 0; h.x = Math.random() * WORLD; h.y = Math.random() * WORLD; }
+  // підсипати дрібниць, щоб поле не порожніло
+  if (S.items.length < 900 && Math.random() < .3 * dt) { const kind = rnd(KINDS.slice(0, 9)); S.items.push(mk(kind, Math.random() * WORLD, Math.random() * WORLD)); }
+  for (const f of S.falling) { f.t -= .06 * dt; }
+  S.falling = S.falling.filter((f) => f.t > 0);
+  const lvl = Math.floor(me.r / 40);
+  if (lvl > S.lastLevel) { S.lastLevel = lvl; SFX.level(); say(rnd(['Вир росте! 🌪️', 'Тепер і ' + (KINDS.find((k) => k.r > me.r * .7) || KINDS[KINDS.length - 1]).e + ' по зубах!', 'Більше!'])); }
+  S.msgT -= dt / 60;
+  // камера віддаляється, коли вир росте
+  const targetZ = Math.max(.32, Math.min(1, 70 / me.r));
+  S.cam.z += (targetZ - S.cam.z) * .03 * dt;
+  S.cam.x += (me.x - S.cam.x) * .15 * dt; S.cam.y += (me.y - S.cam.y) * .15 * dt;
+  hud();
+}
+
+function hud() {
+  const s = Math.max(0, Math.ceil(S.t));
+  $('time').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  const list = S.holes.slice().sort((a, b) => b.score - a.score);
+  $('board').innerHTML = list.map((h, i) => `<div class="${h === S.me ? 'me' : ''}"><span>${i + 1}. ${h.name}${h.alive ? '' : ' 💀'}</span><span>${h.score}</span></div>`).join('');
+}
+
+function drawHole(h, sx, sy, r) {
+  // кільце-вихор
+  const g = ctx.createRadialGradient(sx, sy, r * .2, sx, sy, r * 1.12);
+  g.addColorStop(0, '#05030f'); g.addColorStop(.72, '#0b0820'); g.addColorStop(.86, h.color); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, r * 1.12, 0, 7); ctx.fill();
+  ctx.strokeStyle = h.color; ctx.globalAlpha = .55; ctx.lineWidth = Math.max(2, r * .06);
+  for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(sx, sy, r * (.55 + k * .14), h.spin + k * 2, h.spin + k * 2 + 1.6); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+  // підпис
+  const fs = Math.max(11, Math.min(22, r * .22));
+  ctx.font = `800 ${fs}px Unbounded, sans-serif`; ctx.textAlign = 'center';
+  ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(h.name, sx, sy - r - 10); ctx.fillStyle = '#fff'; ctx.fillText(h.name, sx, sy - r - 10);
+  if (h.img && h.img.complete) {
+    const ih = Math.min(r * 1.3, 90), iw = h.img === imgD ? ih : ih * 254 / 360;
+    ctx.drawImage(h.img, sx - iw / 2, sy - r - 14 - fs - ih * (h.img === imgD ? 1 : .9), iw, ih);
+  }
+}
+
+function draw() {
+  if (!S) return;
+  const z = S.cam.z, ox = W / 2 - S.cam.x * z, oy = H / 2 - S.cam.y * z;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = '#2a2357'; ctx.fillRect(0, 0, W, H);
+  // підлога-плитка
+  ctx.save(); ctx.translate(ox, oy); ctx.scale(z, z);
+  ctx.fillStyle = '#6c63d8'; ctx.fillRect(0, 0, WORLD, WORLD);
+  const tile = 80;
+  const x0 = Math.max(0, Math.floor((-ox / z) / tile) * tile), y0 = Math.max(0, Math.floor((-oy / z) / tile) * tile);
+  const x1 = Math.min(WORLD, (W - ox) / z), y1 = Math.min(WORLD, (H - oy) / z);
+  for (let x = x0; x < x1; x += tile) for (let y = y0; y < y1; y += tile) if (((x + y) / tile) % 2 === 0) { ctx.fillStyle = '#7870e2'; ctx.fillRect(x, y, tile, tile); }
+  ctx.strokeStyle = '#ff6fb5'; ctx.lineWidth = 10; ctx.strokeRect(0, 0, WORLD, WORLD);
+  // вири
+  for (const h of S.holes) if (h.alive) { ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); drawHole(h, ox + h.x * z, oy + h.y * z, h.r * z); ctx.restore(); }
+  // предмети, що падають у вир
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const f of S.falling) {
+    const k = f.t; const x = f.h.x + (f.x - f.h.x) * k, y = f.h.y + (f.y - f.h.y) * k;
+    ctx.globalAlpha = k; ctx.font = (f.r * 2 * (0.3 + k * .7)) + 'px system-ui';
+    ctx.save(); ctx.translate(x, y); ctx.rotate((1 - k) * 6); ctx.fillText(f.e, 0, 0); ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  // предмети
+  const vx0 = -ox / z - 100, vy0 = -oy / z - 100, vx1 = (W - ox) / z + 100, vy1 = (H - oy) / z + 100;
+  for (const it of S.items) {
+    if (it.x < vx0 || it.x > vx1 || it.y < vy0 || it.y > vy1) continue;
+    ctx.font = (it.r * 2) + 'px system-ui'; ctx.fillText(it.e, it.x, it.y);
+  }
+  ctx.restore();
+  // повідомлення
+  if (S.msgT > 0 && S.msg) {
+    ctx.globalAlpha = Math.min(1, S.msgT * 2);
+    ctx.font = '900 20px Unbounded, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = '#1d1838';
+    ctx.strokeText(S.msg, W / 2, H * .22); ctx.fillStyle = '#ffd34d'; ctx.fillText(S.msg, W / 2, H * .22); ctx.globalAlpha = 1;
+  }
+  // джойстик
+  if (S.touch && !S.over) {
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(S.touch.sx, S.touch.sy, 40, 0, 7); ctx.stroke();
+    const dx = S.touch.x - S.touch.sx, dy = S.touch.y - S.touch.sy, d = Math.min(40, Math.hypot(dx, dy)), a = Math.atan2(dy, dx);
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(S.touch.sx + Math.cos(a) * d, S.touch.sy + Math.sin(a) * d, 16, 0, 7); ctx.fill();
+  }
+}
+
+function finish(why, by) {
+  if (S.over) return;
+  S.over = true;
+  const list = S.holes.slice().sort((a, b) => b.score - a.score);
+  const place = list.indexOf(S.me) + 1;
+  const score = S.me.score;
+  const best = Math.max(score, Number(store.get('hole_best') || 0)); store.set('hole_best', best);
+  setTimeout(() => {
+    $('hud').hidden = true;
+    $('medal').textContent = why === 'eaten' ? '😵' : ['🥇', '🥈', '🥉', '4️⃣'][place - 1];
+    $('endTitle').textContent = why === 'eaten' ? `Марго проковтнув вир ${by.name}а!` : place === 1 ? 'Вир Марго найбільший! 👑' : `${place} місце`;
+    $('stats').innerHTML = `
+      <div><span>Розмір виру</span><b>${Math.round(S.me.r)}</b></div>
+      <div><span>Бали</span><b>${score}</b></div>
+      <div><span>Рекорд</span><b>${best}</b></div>`;
+    $('end').classList.add('on');
+    Rating.submit('hole', score).then((r) => Rating.render($('topEnd'), r));
+  }, 400);
+}
+
+function start() {
+  audio();
+  document.querySelectorAll('.overlay').forEach((o) => o.classList.remove('on'));
+  $('hud').hidden = false;
+  newGame(); hud(); say('Веди пальцем!');
+  cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop);
+}
+$('goBtn').onclick = start;
+$('againBtn').onclick = start;
+newGame(); S.over = true; draw();
+Rating.load('hole').then((r) => Rating.render($('topStart'), r, '🏆 Топ служби', 3));
+</script>
+</body>
+</html>
