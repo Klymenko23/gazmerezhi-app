@@ -48,6 +48,8 @@ h1 span{color:var(--pipe)}
   <img class="hero" src="../dudenko/dudenko.png" alt="Дуденко">
   <div class="rules">
     Дуденко лізе на дах перевіряти стояк. <b>Веди пальцем по екрану</b>, і Дуденко біжить за ним.<br>
+    🎈 кулька несе вгору · ⛑️ каска рятує від удару · 🧲 магніт тягне ключі · ☕ кава дає вищий стрибок<br>
+    🐦 голуби й 🧱 цеглини збивають, а 👻 фіолетові труби зникають. Кожні кілька десятків поверхів нова зона: від хрущовки до космосу!<br>
     🟨 труба тримає · 🟫 іржава витримає тільки один стрибок · 🧯 балон підкидує вгору<br>
     Збирай 🔧 і тікай від 🐕 абонентського собаки.
   </div>
@@ -101,15 +103,30 @@ const img = new Image(); img.src = '../dudenko/dudenko.png';
 const PW = 84, PH = 14;
 let S, raf, input = 0, touchX = null;
 
+const ZONES = [
+  { from: 0, name: 'Хрущовка', a: [18, 22, 28], b: [30, 36, 46] },
+  { from: 50, name: 'Дев\'ятиповерхівка', a: [24, 30, 52], b: [44, 52, 80] },
+  { from: 110, name: 'Висотка', a: [40, 30, 70], b: [90, 60, 110] },
+  { from: 180, name: 'Хмари', a: [70, 120, 170], b: [150, 190, 220] },
+  { from: 260, name: 'Космос', a: [4, 4, 16], b: [16, 14, 40] },
+];
+const zoneOf = (lvl) => ZONES.reduce((z, x) => (lvl >= x.from ? x : z), ZONES[0]);
+const POWERS = {
+  balloon: { e: '🎈', name: 'Газова кулька', say: 'Лечууу!' },
+  helmet: { e: '⛑️', name: 'Каска', say: 'Тепер не страшно!' },
+  magnet: { e: '🧲', name: 'Магніт', say: 'Ключі, до мене!' },
+  coffee: { e: '☕', name: 'Кава', say: 'Бадьорість!' },
+};
 const SAYS = ['Ох, мої коліна', 'Хто тут так високо газ провів?!', 'Зая, я на даху!', 'Де той стояк?', 'Не дивіться вниз!', 'Тримайся, Дуденко!'];
 
 function platform(y, lvl) {
   const r = Math.random();
-  const kind = lvl > 15 && r < .14 ? 'rust' : lvl > 30 && r < .26 ? 'move' : 'pipe';
+  const kind = lvl > 15 && r < .14 ? 'rust' : lvl > 30 && r < .26 ? 'move' : lvl > 45 && r < .36 ? 'ghost' : 'pipe';
   const p = { x: Math.random() * (W - PW), y, kind, vx: kind === 'move' ? (Math.random() < .5 ? -1 : 1) * (1 + Math.random()) : 0, broken: false, spring: false, key: false, dog: false };
   if (kind === 'pipe' && Math.random() < .08) p.spring = true;
   else if (Math.random() < .22) p.key = true;
-  if (lvl > 20 && kind === 'pipe' && !p.spring && Math.random() < .06) { p.dog = true; p.key = false; p.dogX = p.x + 10; p.dogV = 1.2; }
+  if (lvl > 20 && kind === 'pipe' && !p.spring && Math.random() < .06 + Math.min(.06, lvl / 3000)) { p.dog = true; p.key = false; p.dogX = p.x + 10; p.dogV = 1.2 + Math.min(1.5, lvl / 150); }
+  if (lvl > 5 && (kind === 'pipe' || kind === 'move') && !p.spring && !p.dog && Math.random() < .045) { p.power = rnd(Object.keys(POWERS)); p.key = false; }
   return p;
 }
 
@@ -119,7 +136,7 @@ function start() {
   document.getElementById('end').classList.remove('on');
   document.getElementById('hud').hidden = false;
   const pw = Math.min(64, W * .16);
-  S = { x: W / 2 - pw / 2, y: H - 160, vx: 0, vy: -13, w: pw, h: pw * 593 / 300, face: 1, cam: 0, max: 0, keys: 0, plats: [], over: false, say: null, sayT: 0, lastSay: 0, parts: [] };
+  S = { x: W / 2 - pw / 2, y: H - 160, vx: 0, vy: -13, w: pw, h: pw * 593 / 300, face: 1, cam: 0, max: 0, keys: 0, plats: [], over: false, say: null, sayT: 0, lastSay: 0, parts: [], hz: [], fx: { balloon: 0, helmet: 0, magnet: 0, coffee: 0 }, zone: ZONES[0], banner: 0, combo: 0 };
   let y = H - 40;
   S.plats.push({ x: W / 2 - PW / 2, y, kind: 'pipe', vx: 0 });
   for (let i = 0; i < 16; i++) { y -= 55 + Math.random() * 25; S.plats.push(platform(y, 0)); }
@@ -149,26 +166,65 @@ function update(dt) {
   S.x += S.vx * dt;
   if (S.x < -S.w * .3) { S.x = -S.w * .3; S.vx = 0; }
   if (S.x > W - S.w * .7) { S.x = W - S.w * .7; S.vx = 0; }
-  S.vy += g * dt; S.y += S.vy * dt;
+  if (S.fx.balloon > 0) { S.vy = Math.max(S.vy - 1.2 * dt, -12); S.fx.balloon -= dt; if (Math.random() < .3) burst(S.x + S.w / 2, S.y + S.h, ['💨'], 1); }
+  else S.vy += g * dt;
+  S.y += S.vy * dt;
+  for (const k of ['helmet', 'magnet', 'coffee']) if (S.fx[k] > 0) S.fx[k] -= dt;
+  const JUMP = S.fx.coffee > 0 ? -15.6 : -13.2;
 
   for (const p of S.plats) {
     if (p.kind === 'move') { p.x += p.vx * dt; if (p.x < 0 || p.x > W - PW) p.vx *= -1; }
     if (p.dog) { p.dogX += p.dogV * dt; if (p.dogX < p.x - 4 || p.dogX > p.x + PW - 22) p.dogV *= -1; }
     if (p.broken) { p.y += 6 * dt; continue; }
+    if (p.fade) { p.fade -= dt; if (p.fade <= 0) { p.gone = true; } }
+    if (p.gone) continue;
     const feet = S.y + S.h;
     if (S.vy > 0 && feet >= p.y - 2 && feet - S.vy * dt <= p.y + 8 && S.x + S.w * .88 > p.x && S.x + S.w * .12 < p.x + PW) {
-      if (p.kind === 'rust') { p.broken = true; S.vy = -13.2; SFX.crack(); haptic('light'); burst(p.x + PW / 2, p.y, ['🟫', '💥'], 6); continue; }
+      if (p.kind === 'ghost' && p.gone) continue;
+      if (p.kind === 'ghost') p.fade = p.fade || 60;
+      if (p.kind === 'rust') { p.broken = true; S.vy = JUMP; SFX.crack(); haptic('light'); burst(p.x + PW / 2, p.y, ['🟫', '💥'], 6); continue; }
       if (p.spring && Math.abs(S.x + S.w / 2 - (p.x + PW / 2)) < 26) { S.vy = -21; SFX.spring(); haptic('heavy'); burst(p.x + PW / 2, p.y, ['💨', '💨', '✨'], 8); speak(rnd(['ВЖУУУХ!', 'Ооо-о-о!', 'Мама!'])); }
-      else { S.vy = -13.2; SFX.jump(); }
+      else { S.vy = JUMP; SFX.jump(); }
+    }
+    if (p.key && !p.got && S.fx.magnet > 0 && Math.hypot(S.x + S.w / 2 - (p.x + PW / 2), S.y + S.h / 2 - p.y) < 260) { p.got = true; S.keys++; SFX.key(); burst(p.x + PW / 2, p.y - 20, ['🧲', '✨'], 3); }
+    if (p.power && Math.abs(S.x + S.w / 2 - (p.x + PW / 2)) < 32 && Math.abs(S.y + S.h * .5 - (p.y - 22)) < S.h * .6) {
+      const k = p.power; p.power = null;
+      S.fx[k] = k === 'balloon' ? 150 : k === 'helmet' ? 900 : k === 'magnet' ? 480 : 420;
+      SFX.spring(); haptic('medium'); speak(POWERS[k].say); burst(p.x + PW / 2, p.y - 20, [POWERS[k].e, '✨'], 8);
     }
     if (p.key && !p.got && Math.abs(S.x + S.w / 2 - (p.x + PW / 2)) < 30 && Math.abs(S.y + S.h * .5 - (p.y - 20)) < S.h * .55) {
       p.got = true; S.keys++; SFX.key(); haptic('light'); burst(p.x + PW / 2, p.y - 20, ['🔧', '✨'], 5);
     }
     if (p.dog && Math.abs(S.x + S.w / 2 - (p.dogX + 11)) < S.w * .45 && Math.abs(S.y + S.h - p.y) < 30 && S.vy > -2) {
       if (S.vy > 0 && S.y + S.h < p.y + 6) { p.dog = false; S.vy = -13; SFX.bark(); burst(p.dogX, p.y - 10, ['🐕', '💫'], 6); speak('Фу! Сидіти!'); S.keys += 3; }
+      else if (S.fx.helmet > 0) { S.fx.helmet = 0; p.dog = false; SFX.bark(); speak('Каска врятувала!'); burst(S.x + S.w / 2, S.y, ['⛑️', '💥'], 6); }
       else { SFX.bark(); haptic('heavy'); speak('Він мене вкусив!'); S.vy = 6; p.dog = false; }
     }
   }
+
+  // небезпеки: голуби летять збоку, цеглини падають згори
+  const L = Math.floor(S.max / 40);
+  if (L > 25 && Math.random() < Math.min(.012, .002 + L / 30000) * dt) {
+    const fromLeft = Math.random() < .5;
+    S.hz.push({ kind: 'bird', x: fromLeft ? -30 : W + 30, y: 60 + Math.random() * H * .5, vx: (fromLeft ? 1 : -1) * (2 + Math.random() * 2 + L / 200) });
+  }
+  if (L > 60 && Math.random() < Math.min(.01, L / 40000) * dt) S.hz.push({ kind: 'brick', x: 20 + Math.random() * (W - 40), y: -40, vy: 0, warn: 50 });
+  for (const z of S.hz) {
+    if (z.kind === 'bird') z.x += z.vx * dt;
+    else if (z.warn > 0) z.warn -= dt; else { z.vy += .35 * dt; z.y += z.vy * dt; }
+    if (z.dead || (z.kind === 'brick' && z.warn > 0)) continue;
+    const hit = Math.abs(S.x + S.w / 2 - z.x) < S.w * .5 && z.y > S.y && z.y < S.y + S.h;
+    if (!hit) continue;
+    z.dead = true;
+    if (z.kind === 'bird' && S.vy > 0 && z.y > S.y + S.h * .7) { S.vy = JUMP; S.keys += 2; SFX.bark(); speak('Киш!'); burst(z.x, z.y, ['🪶', '💫'], 6); continue; }
+    if (S.fx.helmet > 0 || S.fx.balloon > 0) { S.fx.helmet = 0; speak('Каска врятувала!'); burst(z.x, z.y, ['⛑️', '💥'], 6); continue; }
+    S.vy = Math.max(S.vy, 7); SFX.crack(); haptic('heavy'); speak(z.kind === 'bird' ? 'Голуб! Тьху!' : 'АЙ! Цеглина!'); burst(z.x, z.y, z.kind === 'bird' ? ['🪶', '💢'] : ['🧱', '💥'], 6);
+  }
+  S.hz = S.hz.filter((z) => !z.dead && z.x > -60 && z.x < W + 60 && z.y < H + 60);
+  // нова зона
+  const zn = zoneOf(L);
+  if (zn !== S.zone) { S.zone = zn; S.banner = 150; SFX.spring(); haptic('medium'); speak(rnd(['Оце висота!', 'Ого, де я?', 'Зая, дивись!'])); }
+  if (S.banner > 0) S.banner -= dt;
 
   // camera
   const top = H * .38;
@@ -176,6 +232,7 @@ function update(dt) {
     const d = top - S.y; S.y = top; S.cam += d;
     for (const p of S.plats) p.y += d;
     for (const q of S.parts) q.y += d;
+    for (const z of S.hz) z.y += d;
   }
   S.max = Math.max(S.max, S.cam);
   S.plats = S.plats.filter((p) => p.y < H + 40);
@@ -205,6 +262,7 @@ function drawPipe(p) {
   const x = p.x, y = p.y;
   if (p.kind === 'rust') { ctx.fillStyle = '#7a4b2a'; ctx.strokeStyle = '#4b2d18'; }
   else if (p.kind === 'move') { ctx.fillStyle = '#7fc7ff'; ctx.strokeStyle = '#3d7fb3'; }
+  else if (p.kind === 'ghost') { if (p.gone) return; ctx.globalAlpha = p.fade ? Math.max(.1, p.fade / 60) : .6; ctx.fillStyle = '#d6c6ff'; ctx.strokeStyle = '#8a74d8'; ctx.setLineDash([5, 4]); }
   else { ctx.fillStyle = '#f2c230'; ctx.strokeStyle = '#b98d12'; }
   ctx.lineWidth = 2;
   ctx.beginPath(); ctx.roundRect(x, y, PW, PH, 7); ctx.fill(); ctx.stroke();
@@ -212,22 +270,24 @@ function drawPipe(p) {
   ctx.fillStyle = p.kind === 'rust' ? '#4b2d18' : '#8a6a10';
   ctx.fillRect(x + 4, y - 2, 6, PH + 4); ctx.fillRect(x + PW - 10, y - 2, 6, PH + 4);
   ctx.font = '22px system-ui'; ctx.textAlign = 'center';
+  ctx.setLineDash([]); ctx.globalAlpha = 1;
   if (p.spring) ctx.fillText('🧯', x + PW / 2, y - 2);
+  if (p.power) { const b = Math.sin(performance.now() / 200) * 3; ctx.font = '26px system-ui'; ctx.fillText(POWERS[p.power].e, x + PW / 2, y - 10 + b); ctx.font = '22px system-ui'; }
   if (p.key && !p.got) ctx.fillText('🔧', x + PW / 2, y - 12);
   if (p.dog) { ctx.save(); ctx.translate(p.dogX + 11, y - 2); if (p.dogV > 0) ctx.scale(-1, 1); ctx.fillText('🐕', 0, 0); ctx.restore(); }
 }
 
 function draw() {
   // sky gets darker as you climb
-  const h = Math.min(1, S.max / 12000);
+  const zc = S.zone || ZONES[0];
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, `rgb(${18 - h * 10},${22 - h * 12},${28 - h * 8})`);
-  g.addColorStop(1, `rgb(${30 - h * 10},${36 - h * 14},${46 - h * 10})`);
+  g.addColorStop(0, `rgb(${zc.a})`); g.addColorStop(1, `rgb(${zc.b})`);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   // building wall with windows
   const off = S.cam % 120;
   ctx.fillStyle = 'rgba(255,255,255,.025)';
   for (let y = -120 + off; y < H; y += 120) for (let x = 20; x < W; x += 90) ctx.fillRect(x, y, 40, 56);
+  if (zc.name === 'Космос' || zc.name === 'Хмари') { ctx.fillStyle = zc.name === 'Космос' ? '#fff' : 'rgba(255,255,255,.6)'; for (let i = 0; i < 40; i++) { const sy = ((i * 97 + S.cam * .2) % (H + 40)) - 20; if (zc.name === 'Космос') ctx.fillRect((i * 53) % W, sy, 2, 2); else { ctx.beginPath(); ctx.ellipse((i * 131) % W, sy, 40, 12, 0, 0, 7); ctx.fill(); } } }
   // vertical riser pipe
   ctx.fillStyle = 'rgba(242,194,48,.08)'; ctx.fillRect(W - 26, 0, 10, H);
 
@@ -247,6 +307,20 @@ function draw() {
   for (const q of S.parts) { ctx.globalAlpha = Math.min(1, q.t); ctx.font = '18px system-ui'; ctx.fillText(q.e, q.x, q.y); }
   ctx.globalAlpha = 1;
 
+  ctx.textAlign = 'center';
+  for (const z of S.hz) {
+    if (z.kind === 'bird') { ctx.save(); ctx.translate(z.x, z.y); if (z.vx > 0) ctx.scale(-1, 1); ctx.font = '26px system-ui'; ctx.fillText('🐦', 0, 8); ctx.restore(); }
+    else if (z.warn > 0) { ctx.font = '22px system-ui'; ctx.globalAlpha = .5 + .5 * Math.sin(z.warn / 3); ctx.fillText('⚠️', z.x, 90); ctx.globalAlpha = 1; }
+    else { ctx.font = '26px system-ui'; ctx.fillText('🧱', z.x, z.y); }
+  }
+  if (S.fx.helmet > 0 && img.complete) { ctx.font = '22px system-ui'; ctx.fillText('⛑️', S.x + S.w / 2, S.y + 4); }
+  if (S.fx.balloon > 0) { ctx.font = '34px system-ui'; ctx.fillText('🎈', S.x + S.w / 2 + 12, S.y - 14); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(S.x + S.w / 2 + 12, S.y - 8); ctx.lineTo(S.x + S.w / 2, S.y + 6); ctx.stroke(); }
+  const act = Object.entries(S.fx).filter(([, v]) => v > 0);
+  act.forEach(([k, v], i) => { ctx.font = '20px system-ui'; ctx.fillText(POWERS[k].e, 30 + i * 46, H - 40); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(14 + i * 46, H - 30, 32 * Math.min(1, v / (k === 'helmet' ? 900 : k === 'balloon' ? 150 : 480)), 4); });
+  if (S.banner > 0) {
+    ctx.globalAlpha = Math.min(1, S.banner / 30); ctx.font = '900 24px Unbounded, sans-serif'; ctx.lineWidth = 5; ctx.strokeStyle = '#000';
+    ctx.strokeText(S.zone.name, W / 2, H * .3); ctx.fillStyle = '#f2c230'; ctx.fillText(S.zone.name, W / 2, H * .3); ctx.globalAlpha = 1;
+  }
   if (S.sayT > 0 && S.say) {
     ctx.font = '700 12px "JetBrains Mono", monospace';
     const tw = ctx.measureText(S.say).width + 16;
@@ -264,7 +338,7 @@ function finish() {
   document.getElementById('hud').hidden = true;
   document.getElementById('endTitle').textContent = rnd(['Дуденко впав 😵', 'Бац! 💥', 'Зая, забери мене…']);
   document.getElementById('stats').innerHTML = `
-    <div><span>Поверх</span><b>${lvl}</b></div>
+    <div><span>Поверх</span><b>${lvl} · ${zoneOf(lvl).name}</b></div>
     <div><span>Ключів зібрано</span><b>${S.keys}</b></div>
     <div><span>Бали</span><b>${score}</b></div>
     <div><span>Рекорд</span><b>${best}</b></div>`;
@@ -294,7 +368,7 @@ window.addEventListener('keyup', (e) => { if (e.key === 'ArrowLeft' || e.key ===
 document.getElementById('goBtn').onclick = start;
 document.getElementById('againBtn').onclick = start;
 // draw an empty frame behind the menu
-S = { plats: [], parts: [], cam: 0, max: 0, x: -999, y: 0, w: 1, h: 1, face: 1, vy: 0 };
+S = { plats: [], parts: [], hz: [], fx: {}, zone: ZONES[0], banner: 0, cam: 0, max: 0, x: -999, y: 0, w: 1, h: 1, face: 1, vy: 0 };
 draw();
 
 Rating.load('jump').then((r) => Rating.render(document.getElementById('topStart'), r, '🏆 Топ служби', 3));
