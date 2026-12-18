@@ -59,7 +59,7 @@ h2{font-size:24px;margin:0 0 6px}
   <div class="online" id="onlineS">Підключаюсь до служби…</div>
   <div class="rules">
     Ти газопровід, який росте. Грають <b>усі зі служби одночасно</b>, онлайн.<br>
-    <b>Веди пальцем</b>, куди повернути трубу. Збирай <b>синій газ</b> і росте довжина.<br>
+    <b>Постав палець будь-де і тягни</b> в той бік, куди має повернути труба, як джойстик. Збирай <b>синій газ</b> і росте довжина.<br>
     Кнопка <b>ТИСК</b> дає прискорення, але труба коротшає.<br>
     Врізався головою в чужу трубу: аварія, і з тебе висипається газ. Обгорни колегу кільцем, і він сам вріжеться 😈
   </div>
@@ -157,7 +157,7 @@ function advance(s, sp, dt) {
 function turnTo(s, ta, dt) {
   let d = ta - s.a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
   const tr = TURN * dt * (s.boost ? .8 : 1);
-  s.a += Math.max(-tr, Math.min(tr, d));
+  s.a += Math.max(-tr, Math.min(tr, d * .35 * dt));
 }
 
 // ---------- мережа ----------
@@ -197,18 +197,26 @@ function deathPayload(s, by) {
 }
 
 // ---------- керування ----------
-let steer = null, boostHeld = false;
+// джойстик: де торкнувся, там центр; труба їде туди, куди тягнеш палець
+let steer = null, joy = null, boostHeld = false;
 const bbtn = $('boost');
-function pointer(e) {
-  for (const t of (e.changedTouches || [e])) {
-    const r = bbtn.getBoundingClientRect();
-    if (t.clientX >= r.left - 10 && t.clientX <= r.right + 10 && t.clientY >= r.top - 10 && t.clientY <= r.bottom + 10) continue;
-    steer = { x: t.clientX, y: t.clientY };
+const onBoost = (t) => { const r = bbtn.getBoundingClientRect(); return t.clientX >= r.left - 10 && t.clientX <= r.right + 10 && t.clientY >= r.top - 10 && t.clientY <= r.bottom + 10; };
+c.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  for (const t of e.changedTouches) if (!onBoost(t) && !joy) joy = { id: t.identifier, x: t.clientX, y: t.clientY, cx: t.clientX, cy: t.clientY };
+}, { passive: false });
+c.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  for (const t of e.changedTouches) if (joy && t.identifier === joy.id) {
+    joy.cx = t.clientX; joy.cy = t.clientY;
+    let dx = joy.cx - joy.x, dy = joy.cy - joy.y; const d = Math.hypot(dx, dy);
+    if (d > 70) { joy.x = joy.cx - dx / d * 70; joy.y = joy.cy - dy / d * 70; }
+    if (d > 10) steer = Math.atan2(dy, dx);
   }
-}
-c.addEventListener('touchstart', (e) => { e.preventDefault(); pointer(e); }, { passive: false });
-c.addEventListener('touchmove', (e) => { e.preventDefault(); pointer(e); }, { passive: false });
-c.addEventListener('mousemove', pointer);
+}, { passive: false });
+c.addEventListener('touchend', (e) => { for (const t of e.changedTouches) if (joy && t.identifier === joy.id) joy = null; }, { passive: false });
+c.addEventListener('touchcancel', () => { joy = null; });
+c.addEventListener('mousemove', (e) => { steer = Math.atan2(e.clientY - H / 2, e.clientX - W / 2); });
 const setBoost = (v) => { boostHeld = v; bbtn.classList.toggle('on', v); if (v) haptic('light'); };
 bbtn.addEventListener('touchstart', (e) => { e.preventDefault(); setBoost(true); }, { passive: false });
 bbtn.addEventListener('touchend', (e) => { e.preventDefault(); setBoost(false); }, { passive: false });
@@ -295,13 +303,14 @@ function frame(now) {
   if (me && me.alive) all.push(me);
 
   if (S.run && me && me.alive) {
-    if (steer) me.ta = Math.atan2(steer.y - H / 2, steer.x - W / 2);
+    if (steer !== null) me.ta = steer;
     me.boost = boostHeld && me.m > 22;
     turnTo(me, me.ta, dt);
     if (me.boost) { me.m -= .09 * dt; if (Math.random() < .25 * dt) { const t = me.pts[me.pts.length - 1]; const k = me.id + '_b' + Math.floor(now); drops.set(k, { x: t.x, y: t.y, v: 1, t: 20 }); } }
     advance(me, me.boost ? BOOST_SP : BASE_SP, dt);
     eatAround(me, true);
-    const hit = hitBody(me, all);
+    S.safe -= dt / 60;
+    const hit = S.safe > 0 ? (Math.hypot(me.x, me.y) > R ? { wall: true } : null) : hitBody(me, all);
     if (hit) die(hit);
     S.best = Math.max(S.best, Math.round(me.m));
   }
@@ -349,8 +358,12 @@ function die(by) {
 
 // ---------- малювання ----------
 function drawPipe(s, z) {
-  const pts = s.pts, w = width(s.m), [col, dark] = s.col;
-  if (pts.length < 2) return;
+  ctx.globalAlpha = (s === me && S.safe > 0) ? .45 + .3 * Math.sin(performance.now() / 80) : 1;
+  const w = width(s.m), [col, dark] = s.col;
+  if (s.pts.length < 3) return;
+  // хвіст плавно підтягується, щоб не стрибав по кроку
+  const pts = s.pts.slice(), n = pts.length, frac = Math.min(1, Math.hypot(s.x - pts[0].x, s.y - pts[0].y) / SEG);
+  if (n >= segsOf(s.m)) { const a = pts[n - 2], b = pts[n - 1]; pts[n - 1] = { x: b.x + (a.x - b.x) * frac, y: b.y + (a.y - b.y) * frac }; }
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.beginPath(); ctx.moveTo(s.x, s.y); for (const p of pts) ctx.lineTo(p.x, p.y);
   if (s.boost) { ctx.shadowColor = col; ctx.shadowBlur = 25; }
@@ -382,13 +395,15 @@ function drawPipe(s, z) {
   ctx.font = `800 ${Math.max(11, 12 / z)}px Unbounded, sans-serif`; ctx.textAlign = 'center';
   ctx.lineWidth = 4 / z; ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.strokeText(s.name, s.x, s.y - w - 16);
   ctx.fillStyle = s === me ? '#f2c230' : '#fff'; ctx.fillText(s.name, s.x, s.y - w - 16);
+  ctx.globalAlpha = 1;
 }
 
+const cam = { x: 0, y: 0, z: .6 };
 function draw(now, all) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = '#15191e'; ctx.fillRect(0, 0, W, H);
-  const cx = me ? me.x : 0, cy = me ? me.y : 0;
-  const z = me ? Math.max(.45, Math.min(1, 1.1 - width(me.m) / 60)) : .6;
+  if (me) { cam.x += (me.x - cam.x) * .35; cam.y += (me.y - cam.y) * .35; cam.z += ((Math.max(.45, Math.min(1, 1.1 - width(me.m) / 60))) - cam.z) * .05; }
+  const cx = cam.x, cy = cam.y, z = cam.z;
   ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (W / 2 - cx * z), DPR * (H / 2 - cy * z));
   // асфальт ділянки
   ctx.fillStyle = '#2f353c'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
@@ -426,6 +441,10 @@ function draw(now, all) {
     ctx.globalAlpha = Math.min(1, S.msgT * 2); ctx.font = '900 17px Unbounded, sans-serif'; ctx.textAlign = 'center';
     ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(S.msg, W / 2, 110); ctx.fillStyle = '#ffd34d'; ctx.fillText(S.msg, W / 2, 110); ctx.globalAlpha = 1;
   }
+  if (joy && S.run) {
+    ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(joy.x, joy.y, 70, 0, 7); ctx.stroke();
+    ctx.fillStyle = 'rgba(242,194,48,.55)'; ctx.beginPath(); ctx.arc(joy.cx, joy.cy, 26, 0, 7); ctx.fill();
+  }
   // мінікарта
   if (S.run) {
     const mr = 46, mx = 16 + mr, my = H - 24 - mr;
@@ -449,7 +468,14 @@ function hud(all) {
 function start() {
   audio();
   me = makeSnake(net.me.id, net.me.name, false); me.col = COLORS[0];
-  S.run = true; S.best = 30; S.kills = 0; S.t0 = performance.now(); steer = null;
+  // місце подалі від чужих труб
+  const all0 = [...others.values(), ...bots];
+  for (let k = 0; k < 40; k++) {
+    const a = Math.random() * 7, d = Math.random() * (R - 400), x = Math.cos(a) * d, y = Math.sin(a) * d;
+    if (all0.every((o) => o.pts.every((p) => Math.hypot(p.x - x, p.y - y) > 350))) { me = makeSnake(net.me.id, net.me.name, false); me.col = COLORS[0]; me.x = x; me.y = y; me.pts = me.pts.map((p, i) => ({ x: x - Math.cos(me.a) * i * SEG, y: y - Math.sin(me.a) * i * SEG })); break; }
+  }
+  S.safe = 3;
+  S.run = true; S.best = 30; S.kills = 0; S.t0 = performance.now(); steer = null; joy = null; cam.x = me.x; cam.y = me.y;
   $('start').classList.remove('on'); $('over').classList.remove('on');
   $('hud').hidden = false; bbtn.hidden = false;
   say(rnd(['Прокладай трубу! 🔧', 'Газ пішов! 🔥', 'Не врізайся в Дуденка!']));
