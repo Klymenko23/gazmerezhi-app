@@ -53,7 +53,7 @@ h2{font-size:24px;margin:0 0 6px}
     До планерки 10 хвилин, а акти ДВК розлетілися по древньому храму в джунглях. Марго біжить їх збирати, а за нею женеться Дуденко з криком «Де звіт?!».<br>
     <b>Тап</b> = стрибок, <b>ще тап у повітрі</b> = подвійний стрибок.<br>
     Кожні 250 м новий рівень: печера з кажанами 🦇, золотий храм зі стрілами, міст над водоспадом, ніч у джунглях.<br>
-    Ями не прощають. 🐍 змії, шипи і камені забирають запас ⏱️, і Дуденко підбирається ближче. ⭐ печатка дає неуразливість.
+    Ями й 🐍 змії, шипи і камені забирають запас ⏱️ (його 5, а кожні 40 актів дають +1), і Дуденко підбирається ближче. ⭐ печатка дає неуразливість.
   </div>
   <div id="topStart"></div>
   <button class="go" id="goBtn">Бігти!</button>
@@ -125,7 +125,7 @@ function newGame() {
   const h = MH();
   S = {
     x: W * .3, y: GROUND - h, vy: 0, h, w: h * 254 / 360, jumps: 0, onGround: true,
-    speed: 5.2, dist: 0, acts: 0, lives: 3, inv: 0, star: 0,
+    speed: 4.6, dist: 0, acts: 0, lives: 5, maxLives: 5, inv: 0, star: 0, coyote: 0, buffer: 0, nextLife: 40,
     segs: [{ x: -100, w: W + 600 }], obs: [], items: [], parts: [],
     dudX: -40, dudTarget: -40, say: null, sayT: 0, sayWho: 'm', t: 0, over: false, lastGen: W + 500, zone: 0, banner: 0, bannerText: '',
   };
@@ -138,7 +138,7 @@ function gen() {
   while (end < S.dist + W * 2.2) {
     const lvl = Math.min(1, S.dist / 9000);
     const zx = Z(end).extra;
-    const gap = Math.random() < (zx === 'bridge' ? .7 : .35 + lvl * .25) ? 70 + Math.random() * (40 + lvl * 60) : 0;
+    const gap = Math.random() < (zx === 'bridge' ? .7 : .22 + lvl * .18) ? 55 + Math.random() * (25 + lvl * 30) : 0;
     const w = 380 + Math.random() * 420 - lvl * 120;
     const x = end + gap;
     S.segs.push({ x, w });
@@ -154,7 +154,7 @@ function gen() {
       if (zz === 'dart' && Math.random() < .5) S.obs.push({ kind: 'dart', x: ox + 400, w: 34, h: 8, fly: 30 + Math.random() * 60, vx: -5 });
       if (Math.random() < .7) for (let k = 0; k < 3; k++) S.items.push({ kind: 'act', x: ox + 70 + k * 34, y: GROUND - 60 - (k === 1 ? 26 : 0) - (Math.random() < .3 ? 70 : 0) });
       if (Math.random() < .06) S.items.push({ kind: 'star', x: ox + 120, y: GROUND - 150 });
-      ox += 230 + Math.random() * 260 - lvl * 60;
+      ox += 300 + Math.random() * 280 - lvl * 60;
     }
     if (gap) for (let k = 0; k < 3; k++) S.items.push({ kind: 'act', x: end + gap / 2 - 30 + k * 30, y: GROUND - 120 - Math.sin(k / 2 * Math.PI) * 30 });
     end = x + w;
@@ -167,8 +167,8 @@ function groundAt(wx) { return S.segs.some((s) => wx > s.x + 6 && wx < s.x + s.w
 function jump() {
   if (!S || S.over) return;
   audio();
-  if (S.onGround) { S.vy = -12.8; S.jumps = 1; S.onGround = false; SFX.jump(); haptic('light'); }
-  else if (S.jumps < 2) { S.vy = -11.5; S.jumps = 2; SFX.jump2(); haptic('light'); burst(S.x + S.w / 2, S.y + S.h, ['💨'], 4); }
+  if (S.onGround || S.coyote > 0) { S.vy = -13.2; S.jumps = 1; S.onGround = false; S.coyote = 0; SFX.jump(); haptic('light'); }
+  else if (S.jumps < 2) { S.vy = -12.5; S.jumps = 2; SFX.jump2(); haptic('light'); burst(S.x + S.w / 2, S.y + S.h, ['💨'], 4); }
 }
 c.addEventListener('touchstart', (e) => { e.preventDefault(); jump(); }, { passive: false });
 c.addEventListener('mousedown', jump);
@@ -187,7 +187,7 @@ function loop(now) {
 
 function hurt(o) {
   if (S.inv > 0 || S.star > 0) return;
-  S.lives--; S.inv = 90; SFX.hurt(); haptic('heavy');
+  S.lives--; S.inv = 130; SFX.hurt(); haptic('heavy');
   S.dudTarget = Math.min(S.x - 40, S.dudTarget + W * .12);
   speak(rnd(DUD_SAYS), 'd');
   burst(S.x + S.w / 2, S.y + S.h / 2, ['💥', '⭐'], 6);
@@ -198,7 +198,7 @@ function hurt(o) {
 
 function update(dt) {
   S.t += dt;
-  S.speed = Math.min(11, 5.2 + S.dist / 1800);
+  S.speed = Math.min(9, 4.6 + S.dist / 3000);
   const mv = S.speed * dt;
   S.dist += mv;
   // гравітація
@@ -206,13 +206,23 @@ function update(dt) {
   const footX = S.dist + S.x + S.w * .5;
   const floor = GROUND - S.h;
   if (S.y >= floor && groundAt(footX) && S.y - S.vy * dt <= floor + 14) { S.y = floor; S.vy = 0; S.onGround = true; S.jumps = 0; }
-  else S.onGround = false;
-  if (S.y > H + 40) return finish('fall');
+  else { if (S.onGround) S.coyote = 8; S.onGround = false; }
+  if (S.coyote > 0) S.coyote -= dt;
+  if (S.y > H + 40) {
+    // яма: мінус запас і Марго з'являється на наступній плиті
+    if (S.lives <= 1) return finish('fall');
+    S.lives--; SFX.hurt(); haptic('heavy'); speak(rnd(['Ой! Ледь не впала!', 'Мотузка врятувала!']), 'm');
+    const next = S.segs.find((sg) => sg.x + sg.w > S.dist + S.x + 80) || S.segs[S.segs.length - 1];
+    S.dist = Math.max(S.dist, next.x - S.x + 20);
+    S.y = GROUND - S.h - 120; S.vy = 0; S.jumps = 1; S.inv = 130;
+    S.dudTarget = Math.min(S.x - 40, S.dudTarget + W * .1);
+    hud();
+  }
   if (S.inv > 0) S.inv -= dt;
   if (S.star > 0) S.star -= dt;
 
   // перешкоди
-  const mx = S.dist + S.x + S.w * .25, mw = S.w * .5, my = S.y + S.h * .15, mh = S.h * .82;
+  const mx = S.dist + S.x + S.w * .3, mw = S.w * .4, my = S.y + S.h * .2, mh = S.h * .72;
   for (const o of S.obs) {
     if (o.kind === 'stone') { o.x += o.vx * dt; o.rot += o.vx * dt / 17; }
     if (o.hit) continue;
@@ -227,7 +237,7 @@ function update(dt) {
     if (it.got) continue;
     if (Math.abs(it.x - (S.dist + S.x + S.w / 2)) < S.w * .55 && Math.abs(it.y - (S.y + S.h / 2)) < S.h * .55) {
       it.got = true;
-      if (it.kind === 'act') { S.acts++; SFX.act(); if (S.acts % 15 === 0) speak(rnd(MARGO_SAYS), 'm'); burst(it.x - S.dist, it.y, ['✨'], 3); }
+      if (it.kind === 'act') { S.acts++; SFX.act(); if (S.acts >= S.nextLife) { S.nextLife += 40; if (S.lives < S.maxLives) { S.lives++; speak('+1 ⏱️ запас!', 'm'); } } if (S.acts % 15 === 0) speak(rnd(MARGO_SAYS), 'm'); burst(it.x - S.dist, it.y, ['✨'], 3); }
       else { S.star = 360; SFX.star(); haptic('medium'); speak('Печатка! Мене не спинити!', 'm'); }
       hud();
     }
@@ -256,7 +266,7 @@ function update(dt) {
 
 function hud() {
   $('acts').textContent = S.acts;
-  $('lives').textContent = '⏱️'.repeat(Math.max(0, S.lives)) + '·'.repeat(3 - Math.max(0, S.lives));
+  $('lives').textContent = '⏱️'.repeat(Math.max(0, S.lives)) + '·'.repeat(Math.max(0, S.maxLives - S.lives));
 }
 
 // ---------- малювання ----------
