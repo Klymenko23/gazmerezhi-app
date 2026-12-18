@@ -165,8 +165,8 @@ function update(dt) {
   // рух гравця
   if (S.touch && me.alive) {
     let dx = S.touch.x - S.touch.sx, dy = S.touch.y - S.touch.sy; const d = Math.hypot(dx, dy);
-    if (d > 6) { const sp = Math.min(1, d / 50) * (4.2 - Math.min(1.8, me.r / 120)); me.vx += (dx / d * sp - me.vx) * .25 * dt; me.vy += (dy / d * sp - me.vy) * .25 * dt; }
-  } else { me.vx *= Math.pow(.85, dt); me.vy *= Math.pow(.85, dt); }
+    if (d > 6) { const sp = Math.min(1, d / 40) * (7.5 - Math.min(2.5, me.r / 110)); me.vx += (dx / d * sp - me.vx) * .35 * dt; me.vy += (dy / d * sp - me.vy) * .35 * dt; }
+  } else { me.vx *= Math.pow(.9, dt); me.vy *= Math.pow(.9, dt); }
   // боти
   for (const h of S.holes) {
     if (!h.ai || !h.alive) continue;
@@ -185,7 +185,7 @@ function update(dt) {
       }
     }
     const dx = h.tx - h.x, dy = h.ty - h.y, d = Math.hypot(dx, dy) || 1;
-    const sp = (3.2 - Math.min(1.5, h.r / 130)) * .92;
+    const sp = (5.6 - Math.min(2, h.r / 120)) * .92;
     h.vx += (dx / d * sp - h.vx) * .12 * dt; h.vy += (dy / d * sp - h.vy) * .12 * dt;
   }
   for (const h of S.holes) {
