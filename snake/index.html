@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Газова труба онлайн</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="../rating.js"></script>
+<script src="../net.js"></script>
+<style>
+:root{--panel:#14233a;--line:#284466;--text:#eef4fb;--muted:#9db4cf;--gold:#f2c230;--gold-d:#a8820f;--blue:#3aa0ff;--green:#5fd38d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#1c2128;color:var(--text);font-family:Unbounded,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;top:10px;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:0 12px;pointer-events:none;z-index:2;gap:8px}
+.box{background:rgba(10,20,36,.78);border:1px solid rgba(242,194,48,.35);border-radius:12px;padding:6px 10px}
+.box small{display:block;font:600 9px 'JetBrains Mono',monospace;color:var(--gold);letter-spacing:.1em}
+.box b{font:800 18px 'JetBrains Mono',monospace}
+.board{font:700 11px/1.6 'JetBrains Mono',monospace;min-width:140px}
+.board div{display:flex;justify-content:space-between;gap:10px}
+.board div span{max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board .me{color:var(--gold)}
+.boost{position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:2;width:84px;height:84px;border-radius:50%;border:3px solid var(--gold);background:rgba(242,194,48,.18);color:var(--gold);font:900 12px Unbounded,sans-serif;display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1.2}
+.boost.on{background:var(--gold);color:#1c2128}
+.overlay{position:fixed;inset:0;z-index:3;display:none;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;padding:22px 18px;text-align:center;background:radial-gradient(circle at 50% 30%,rgba(58,160,255,.22),transparent 60%),rgba(12,20,32,.94);backdrop-filter:blur(3px)}
+.overlay.on{display:flex}
+.kicker{font:600 10.5px 'JetBrains Mono',monospace;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+h1{font-size:36px;line-height:1.05;margin:0;font-weight:900}
+h1 span{color:var(--gold)}
+h2{font-size:24px;margin:0 0 6px}
+.hero{margin:14px 0;width:260px;height:110px}
+.rules{font:12px/1.6 'JetBrains Mono',monospace;color:var(--muted);background:var(--panel);border-radius:14px;padding:12px 14px;margin-bottom:12px;text-align:left;max-width:420px}
+.rules b{color:var(--text)}
+.online{font:700 12px/1.6 'JetBrains Mono',monospace;color:var(--green);background:rgba(95,211,141,.1);border:1px solid rgba(95,211,141,.35);border-radius:12px;padding:8px 12px;margin-bottom:12px;max-width:420px;width:100%}
+.online.off{color:#ffb347;border-color:rgba(255,179,71,.4);background:rgba(255,179,71,.08)}
+.go{width:100%;max-width:420px;background:var(--gold);color:#1c2128;border:0;border-radius:14px;padding:16px;font:800 16px Unbounded,sans-serif;cursor:pointer;box-shadow:0 5px 0 var(--gold-d)}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--gold-d)}
+.stats{background:var(--panel);border-radius:14px;padding:10px 16px;margin:10px 0;font:13px/2 'JetBrains Mono',monospace;width:100%;max-width:420px}
+.stats div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line)}
+.stats div:last-child{border:0}
+.stats b{color:var(--gold)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="hud" hidden>
+  <div class="box"><small>ДОВЖИНА</small><b id="len">0</b><small id="on" style="margin-top:2px;color:#5fd38d"></small></div>
+  <div class="box board" id="board"></div>
+</div>
+<div class="boost" id="boost" hidden>ТИСК<br>⚡</div>
+
+<div class="overlay on" id="start">
+  <div class="kicker">Газмережі · Чернігів · ВБГО · онлайн</div>
+  <h1>Газова<br><span>труба</span></h1>
+  <canvas class="hero" id="heroC" width="520" height="220" style="position:static;width:260px;height:110px"></canvas>
+  <div class="online" id="onlineS">Підключаюсь до служби…</div>
+  <div class="rules">
+    Ти газопровід, який росте. Грають <b>усі зі служби одночасно</b>, онлайн.<br>
+    <b>Веди пальцем</b>, куди повернути трубу. Збирай <b>синій газ</b> і росте довжина.<br>
+    Кнопка <b>ТИСК</b> дає прискорення, але труба коротшає.<br>
+    Врізався головою в чужу трубу: аварія, і з тебе висипається газ. Обгорни колегу кільцем, і він сам вріжеться 😈
+  </div>
+  <div id="topStart"></div>
+  <button class="go" id="play" disabled style="opacity:.5">Підключаюсь…</button>
+</div>
+
+<div class="overlay" id="over">
+  <div class="kicker">Аварія на газопроводі</div>
+  <h2 id="overT">Труба лопнула!</h2>
+  <div class="stats" id="overS"></div>
+  <div id="topEnd"></div>
+  <button class="go" id="again">Прокласти нову</button>
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { try { tg.ready(); tg.expand(); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} }
+const haptic = (t) => { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(t); } catch (e) {} };
+const $ = (id) => document.getElementById(id);
+const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+let ac = null;
+function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ac && ac.state === 'suspended') ac.resume(); return ac; }
+function tone(f1, f2, dur, type = 'sine', vol = .07, delay = 0) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(f2, 1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .02);
+}
+let lastPop = 0;
+const SFX = {
+  eat: () => { const n = performance.now(); if (n - lastPop < 60) return; lastPop = n; tone(700 + Math.random() * 300, 1300, .07, 'sine', .04); },
+  die: () => { tone(300, 50, .8, 'sawtooth', .12); tone(120, 40, .6, 'square', .06, .1); },
+  kill: () => [520, 660, 880, 1040].forEach((f, i) => tone(f, f, .1, 'triangle', .09, i * .07)),
+};
+
+const c = $('c'), ctx = c.getContext('2d');
+let W, H, DPR;
+function resize() { DPR = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight; c.width = W * DPR; c.height = H * DPR; }
+resize(); window.addEventListener('resize', resize);
+
+// ---------- світ ----------
+const R = 1700;             // радіус ділянки
+const SEG = 7;              // крок між точками труби
+const NFOOD = 520;
+const BASE_SP = 2.7, BOOST_SP = 5.6, TURN = .085;
+const COLORS = [
+  ['#f2c230', '#9a7a12'], ['#3aa0ff', '#1a5a9c'], ['#5fd38d', '#2b7a4b'], ['#ff6a4d', '#9c3020'],
+  ['#c58cff', '#6a3a9c'], ['#f4f4f4', '#8a96a3'], ['#ff9f2e', '#9c5a10'], ['#2fd6d6', '#157a7a'],
+];
+const BOT_NAMES = ['Дуденко', 'Петрович', 'Сироватка', 'Слюсар Вася', 'Майстер Коля', 'Інспектор'];
+const DEATH_JOKES = ['Пиши пояснювальну 📝', 'Дуденко вже дзвонить жінці', 'Акт про аварію складено', 'Газ перекрито 🔧', 'Догана в особову справу 📕'];
+
+function hash(a, b) { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+function colorOf(id) { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) | 0; return COLORS[1 + Math.abs(h) % (COLORS.length - 1)]; }
+
+// їжа: однакова в усіх, змінюється лише покоління
+const gen = new Int32Array(NFOOD);
+function foodAt(i) {
+  const g = gen[i], a = hash(i, g * 7 + 1) * Math.PI * 2, d = Math.sqrt(hash(i, g * 7 + 2)) * (R - 40);
+  return { x: Math.cos(a) * d, y: Math.sin(a) * d, v: 1 + Math.floor(hash(i, g * 7 + 3) * 3) };
+}
+let foods = []; function rebuildFood(i) { foods[i] = foodAt(i); }
+for (let i = 0; i < NFOOD; i++) rebuildFood(i);
+let drops = new Map(); // key -> {x,y,v,t}
+
+const width = (m) => Math.min(26, 8 + Math.sqrt(m) * .55);
+const segsOf = (m) => Math.floor(14 + m / 1.6);
+
+function makeSnake(id, name, isBot) {
+  const a = Math.random() * Math.PI * 2, d = Math.random() * (R - 400);
+  const x = Math.cos(a) * d, y = Math.sin(a) * d;
+  const s = { id, name, bot: isBot, x, y, a: Math.random() * 7, ta: 0, m: 30, boost: false, pts: [], col: colorOf(id), alive: true, last: performance.now(), tx: x, ty: y };
+  for (let k = 0; k < segsOf(s.m); k++) s.pts.push({ x: x - Math.cos(s.a) * k * SEG, y: y - Math.sin(s.a) * k * SEG });
+  s.ta = s.a; return s;
+}
+
+// крок голови і хвоста
+function advance(s, sp, dt) {
+  s.x += Math.cos(s.a) * sp * dt; s.y += Math.sin(s.a) * sp * dt;
+  const p0 = s.pts[0];
+  let dx = s.x - p0.x, dy = s.y - p0.y, dd = Math.hypot(dx, dy);
+  while (dd >= SEG) {
+    const nx = p0.x + dx / dd * SEG, ny = p0.y + dy / dd * SEG;
+    s.pts.unshift({ x: nx, y: ny });
+    dx = s.x - nx; dy = s.y - ny; dd = Math.hypot(dx, dy);
+    if (s.pts.length > 2000) break;
+  }
+  const n = segsOf(s.m);
+  if (s.pts.length > n) s.pts.length = n;
+}
+function turnTo(s, ta, dt) {
+  let d = ta - s.a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+  const tr = TURN * dt * (s.boost ? .8 : 1);
+  s.a += Math.max(-tr, Math.min(tr, d));
+}
+
+// ---------- мережа ----------
+let net = null;
+const others = new Map(); // id -> snake (люди та боти хоста)
+let me = null, bots = [], S = { run: false, best: 0, kills: 0, kicked: null, msg: '', msgT: 0, t0: 0 };
+const pending = [];
+
+function onMsg(m) {
+  const d = m.d;
+  if (m.t === 'st' || m.t === 'bots') {
+    const list = m.t === 'st' ? [d] : d.l;
+    for (const q of list) {
+      let s = others.get(q.id);
+      if (!s) {
+        s = makeSnake(q.id, q.n, m.t === 'bots'); s.x = s.tx = q.x; s.y = s.ty = q.y; s.a = q.a; s.m = q.m;
+        s.pts = []; for (let k = 0; k < segsOf(q.m); k++) s.pts.push({ x: q.x - Math.cos(q.a) * k * SEG, y: q.y - Math.sin(q.a) * k * SEG });
+        others.set(q.id, s);
+      }
+      s.owner = m.f; s.tx = q.x; s.ty = q.y; s.ta = q.a; s.m = q.m; s.boost = !!q.b; s.name = q.n; s.last = performance.now();
+      if (Math.hypot(s.x - q.x, s.y - q.y) > 250) { s.x = q.x; s.y = q.y; s.a = q.a; }
+    }
+  } else if (m.t === 'eat') { if (d.g >= gen[d.i]) { gen[d.i] = d.g + 1; rebuildFood(d.i); } }
+  else if (m.t === 'eatd') drops.delete(d.k);
+  else if (m.t === 'die') {
+    others.delete(d.id); spill(d.id, d.p, d.v);
+    if (d.by && me && d.by === me.id) { S.kills++; SFX.kill(); haptic('heavy'); say(`${d.n} врізався в твою трубу! 😈`); }
+    else if (d.byn) say(`${d.n} врізався в ${d.byn} 💥`);
+  } else if (m.t === 'bye') { for (const [id, s] of others) if (s.owner === m.f || id === m.f) others.delete(id); }
+}
+function spill(id, pts, v) {
+  pts.forEach((p, k) => drops.set(id + '_' + k, { x: p[0] + (Math.random() - .5) * 12, y: p[1] + (Math.random() - .5) * 12, v, t: 40 }));
+}
+function deathPayload(s, by) {
+  const p = []; for (let k = 0; k < s.pts.length; k += 3) p.push([Math.round(s.pts[k].x), Math.round(s.pts[k].y)]);
+  return { id: s.id, n: s.name, p, v: Math.max(2, Math.round(s.m * .8 / Math.max(1, p.length))), by: by ? by.id : null, byn: by ? by.name : null };
+}
+
+// ---------- керування ----------
+let steer = null, boostHeld = false;
+const bbtn = $('boost');
+function pointer(e) {
+  for (const t of (e.changedTouches || [e])) {
+    const r = bbtn.getBoundingClientRect();
+    if (t.clientX >= r.left - 10 && t.clientX <= r.right + 10 && t.clientY >= r.top - 10 && t.clientY <= r.bottom + 10) continue;
+    steer = { x: t.clientX, y: t.clientY };
+  }
+}
+c.addEventListener('touchstart', (e) => { e.preventDefault(); pointer(e); }, { passive: false });
+c.addEventListener('touchmove', (e) => { e.preventDefault(); pointer(e); }, { passive: false });
+c.addEventListener('mousemove', pointer);
+const setBoost = (v) => { boostHeld = v; bbtn.classList.toggle('on', v); if (v) haptic('light'); };
+bbtn.addEventListener('touchstart', (e) => { e.preventDefault(); setBoost(true); }, { passive: false });
+bbtn.addEventListener('touchend', (e) => { e.preventDefault(); setBoost(false); }, { passive: false });
+bbtn.addEventListener('mousedown', () => setBoost(true));
+window.addEventListener('mouseup', () => setBoost(false));
+window.addEventListener('keydown', (e) => { if (e.code === 'Space') setBoost(true); });
+window.addEventListener('keyup', (e) => { if (e.code === 'Space') setBoost(false); });
+
+function say(t) { S.msg = t; S.msgT = 2.4; }
+
+// ---------- боти (тільки в хоста) ----------
+function botThink(b, all) {
+  b.think = (b.think || 0) - 1;
+  // небезпека попереду
+  const look = 60 + width(b.m) * 2;
+  for (const ang of [0, .5, -.5]) {
+    const lx = b.x + Math.cos(b.a + ang) * look, ly = b.y + Math.sin(b.a + ang) * look;
+    if (Math.hypot(lx, ly) > R - 60) { b.ta = Math.atan2(-b.y, -b.x); b.think = 15; return; }
+    for (const o of all) {
+      if (o === b || !o.alive) continue;
+      const w = width(o.m) + 14;
+      for (let k = 0; k < o.pts.length; k += 2) {
+        const p = o.pts[k];
+        if (Math.abs(p.x - lx) < w && Math.abs(p.y - ly) < w) { b.ta = b.a + (ang >= 0 ? -1.4 : 1.4); b.think = 12; b.boost = false; return; }
+      }
+    }
+  }
+  if (b.think > 0) return;
+  // найближчий газ
+  let best = null, bd = 1e9;
+  for (const d of drops.values()) { const q = Math.hypot(d.x - b.x, d.y - b.y) / (d.v + 1); if (q < bd) { bd = q; best = d; } }
+  for (let i = 0; i < NFOOD; i += 3) { const f = foods[i]; const q = Math.hypot(f.x - b.x, f.y - b.y) / f.v; if (q < bd) { bd = q; best = f; } }
+  if (best) b.ta = Math.atan2(best.y - b.y, best.x - b.x);
+  b.boost = b.m > 80 && Math.random() < .01;
+  b.think = 10 + Math.random() * 15;
+}
+
+function hitBody(s, all) {
+  const r0 = width(s.m) * .55;
+  if (Math.hypot(s.x, s.y) > R) return { wall: true };
+  for (const o of all) {
+    if (o === s || !o.alive) continue;
+    const w = width(o.m) + r0;
+    if (Math.abs(o.x - s.x) > 2000 || Math.abs(o.y - s.y) > 2000) continue;
+    for (let k = 0; k < o.pts.length; k++) {
+      const p = o.pts[k];
+      if (Math.abs(p.x - s.x) < w && Math.abs(p.y - s.y) < w && Math.hypot(p.x - s.x, p.y - s.y) < w * .85) return o;
+    }
+  }
+  return null;
+}
+
+function eatAround(s, mine) {
+  const r = width(s.m) + 10;
+  for (let i = 0; i < NFOOD; i++) {
+    const f = foods[i];
+    if (Math.abs(f.x - s.x) < r && Math.abs(f.y - s.y) < r) {
+      s.m += f.v; net && net.send('eat', { i, g: gen[i] }); gen[i]++; rebuildFood(i); if (mine) SFX.eat();
+    }
+  }
+  for (const [k, d] of drops) {
+    if (Math.abs(d.x - s.x) < r && Math.abs(d.y - s.y) < r) { s.m += d.v; drops.delete(k); net && net.send('eatd', { k }); if (mine) SFX.eat(); }
+  }
+}
+
+// ---------- цикл ----------
+let lastT = performance.now(), sendT = 0, botSendT = 0;
+function frame(now) {
+  const dt = Math.min(3, (now - lastT) / 16.67); lastT = now;
+  S.msgT -= dt / 60;
+  for (const d of drops.values()) d.t -= dt / 60;
+  for (const [k, d] of drops) if (d.t <= 0) drops.delete(k);
+
+  // чужі: їдуть самі, підтягуємо до свіжих координат
+  for (const [id, s] of others) {
+    if (now - s.last > 3500) { others.delete(id); continue; }
+    turnTo(s, s.ta, dt * 1.5);
+    advance(s, s.boost ? BOOST_SP : BASE_SP, dt);
+    s.x += (s.tx - s.x) * .12; s.y += (s.ty - s.y) * .12;
+    s.tx += Math.cos(s.a) * (s.boost ? BOOST_SP : BASE_SP) * dt; s.ty += Math.sin(s.a) * (s.boost ? BOOST_SP : BASE_SP) * dt;
+  }
+
+  const all = [...others.values(), ...bots];
+  if (me && me.alive) all.push(me);
+
+  if (S.run && me && me.alive) {
+    if (steer) me.ta = Math.atan2(steer.y - H / 2, steer.x - W / 2);
+    me.boost = boostHeld && me.m > 22;
+    turnTo(me, me.ta, dt);
+    if (me.boost) { me.m -= .09 * dt; if (Math.random() < .25 * dt) { const t = me.pts[me.pts.length - 1]; const k = me.id + '_b' + Math.floor(now); drops.set(k, { x: t.x, y: t.y, v: 1, t: 20 }); } }
+    advance(me, me.boost ? BOOST_SP : BASE_SP, dt);
+    eatAround(me, true);
+    const hit = hitBody(me, all);
+    if (hit) die(hit);
+    S.best = Math.max(S.best, Math.round(me.m));
+  }
+
+  // боти хоста
+  if (net && net.isHost()) {
+    const want = Math.max(0, 6 - net.humans());
+    while (bots.length < want) { const used = new Set([...bots, ...others.values()].map((o) => o.name)); const free = BOT_NAMES.map((x) => x + ' 🤖').filter((x) => !used.has(x)); const b = makeSnake(net.me.id + '-bot' + Math.floor(Math.random() * 1e6), free.length ? rnd(free) : rnd(BOT_NAMES) + ' 🤖', true); b.m = 30 + Math.random() * 120; bots.push(b); }
+    while (bots.length > want) { const b = bots.pop(); net.send('die', deathPayload(b, null)); }
+    for (const b of bots) {
+      botThink(b, all); turnTo(b, b.ta, dt);
+      if (b.boost) b.m -= .05 * dt;
+      advance(b, b.boost ? BOOST_SP : BASE_SP, dt); eatAround(b, false);
+      const hit = hitBody(b, all);
+      if (hit) { b.alive = false; const pl = deathPayload(b, hit.wall ? null : hit); spill(b.id, pl.p, pl.v); net.send('die', pl); if (me && hit === me) { S.kills++; SFX.kill(); haptic('heavy'); say(`${b.name} врізався в тебе! 😈`); } }
+    }
+    bots = bots.filter((b) => b.alive);
+    botSendT -= dt;
+    if (botSendT <= 0 && bots.length) { botSendT = 8; net.send('bots', { l: bots.map((b) => ({ id: b.id, n: b.name, x: Math.round(b.x), y: Math.round(b.y), a: +b.a.toFixed(2), m: Math.round(b.m), b: b.boost ? 1 : 0 })) }); }
+  } else if (bots.length) { bots = []; }
+
+  if (net && me && me.alive && S.run) {
+    sendT -= dt;
+    if (sendT <= 0) { sendT = 7; net.send('st', { id: me.id, n: me.name, x: Math.round(me.x), y: Math.round(me.y), a: +me.a.toFixed(2), m: Math.round(me.m), b: me.boost ? 1 : 0 }); }
+  }
+
+  draw(now, all);
+  hud(all);
+  requestAnimationFrame(frame);
+}
+
+function die(by) {
+  me.alive = false; S.run = false;
+  const pl = deathPayload(me, by && !by.wall ? by : null);
+  spill(me.id, pl.p, pl.v); net && net.send('die', pl);
+  SFX.die(); haptic('heavy');
+  $('hud').hidden = true; bbtn.hidden = true;
+  const score = Math.round(S.best);
+  $('overT').textContent = by && by.wall ? 'Вилетів за межі ділянки!' : `Врізався в трубу: ${by ? by.name : '?'}`;
+  const secs = Math.round((performance.now() - S.t0) / 1000);
+  $('overS').innerHTML = `<div>Найбільша довжина <b>${score}</b></div><div>Колег врізалось у тебе <b>${S.kills}</b></div><div>Протримався <b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</b></div><div style="justify-content:center;color:#9db4cf">${rnd(DEATH_JOKES)}</div>`;
+  setTimeout(() => $('over').classList.add('on'), 900);
+  Rating.submit('snake', score).then((r) => Rating.render($('topEnd'), r));
+}
+
+// ---------- малювання ----------
+function drawPipe(s, z) {
+  const pts = s.pts, w = width(s.m), [col, dark] = s.col;
+  if (pts.length < 2) return;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(s.x, s.y); for (const p of pts) ctx.lineTo(p.x, p.y);
+  if (s.boost) { ctx.shadowColor = col; ctx.shadowBlur = 25; }
+  ctx.strokeStyle = dark; ctx.lineWidth = w * 2 + 5; ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = col; ctx.lineWidth = w * 2; ctx.stroke();
+  // відблиск
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = w * .45;
+  ctx.beginPath(); ctx.moveTo(s.x - w * .3, s.y - w * .3); for (const p of pts) ctx.lineTo(p.x - w * .3, p.y - w * .3); ctx.stroke();
+  // фланці кожні 6 точок
+  for (let k = 6; k < pts.length - 1; k += 6) {
+    const p = pts[k], q = pts[k - 1], a = Math.atan2(q.y - p.y, q.x - p.x);
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(a);
+    ctx.fillStyle = dark; ctx.fillRect(-3, -w - 3, 6, w * 2 + 6);
+    ctx.fillStyle = '#d33'; ctx.fillRect(-1.5, -w - 3, 3, 3); ctx.fillRect(-1.5, w, 3, 3);
+    ctx.restore();
+  }
+  // голова: кран з очима
+  ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.a);
+  ctx.fillStyle = dark; ctx.beginPath(); ctx.arc(0, 0, w * 1.15, 0, 7); ctx.fill();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, 0, w * 1.0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#d33'; ctx.fillRect(-w * .2, -w * 1.5, w * .4, w * 3); // ручка крана
+  for (const sgn of [-1, 1]) {
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(w * .45, sgn * w * .45, w * .36, 0, 7); ctx.fill();
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(w * .58, sgn * w * .45, w * .18, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+  // ім'я
+  ctx.font = `800 ${Math.max(11, 12 / z)}px Unbounded, sans-serif`; ctx.textAlign = 'center';
+  ctx.lineWidth = 4 / z; ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.strokeText(s.name, s.x, s.y - w - 16);
+  ctx.fillStyle = s === me ? '#f2c230' : '#fff'; ctx.fillText(s.name, s.x, s.y - w - 16);
+}
+
+function draw(now, all) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = '#15191e'; ctx.fillRect(0, 0, W, H);
+  const cx = me ? me.x : 0, cy = me ? me.y : 0;
+  const z = me ? Math.max(.45, Math.min(1, 1.1 - width(me.m) / 60)) : .6;
+  ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (W / 2 - cx * z), DPR * (H / 2 - cy * z));
+  // асфальт ділянки
+  ctx.fillStyle = '#2f353c'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
+  const tile = 120, vx0 = cx - W / 2 / z, vy0 = cy - H / 2 / z, vx1 = cx + W / 2 / z, vy1 = cy + H / 2 / z;
+  ctx.strokeStyle = 'rgba(255,255,255,.04)'; ctx.lineWidth = 2;
+  for (let x = Math.floor(vx0 / tile) * tile; x < vx1; x += tile) { ctx.beginPath(); ctx.moveTo(x, vy0); ctx.lineTo(x, vy1); ctx.stroke(); }
+  for (let y = Math.floor(vy0 / tile) * tile; y < vy1; y += tile) { ctx.beginPath(); ctx.moveTo(vx0, y); ctx.lineTo(vx1, y); ctx.stroke(); }
+  ctx.save(); ctx.globalAlpha = .07; ctx.fillStyle = '#fff'; ctx.font = '900 90px Unbounded, sans-serif'; ctx.textAlign = 'center';
+  for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) ctx.fillText((a + b) % 2 ? 'ЧЕРНІГІВ' : 'ВБГО', a * 700, b * 600);
+  ctx.restore();
+  ctx.setLineDash([50, 30]); ctx.lineWidth = 16; ctx.strokeStyle = '#f2c230'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  ctx.lineWidth = 6; ctx.strokeStyle = '#d33'; ctx.beginPath(); ctx.arc(0, 0, R + 14, 0, 7); ctx.stroke();
+
+  // газ
+  const pulse = 1 + Math.sin(now / 250) * .15;
+  const inView = (x, y) => x > vx0 - 30 && x < vx1 + 30 && y > vy0 - 30 && y < vy1 + 30;
+  for (let i = 0; i < NFOOD; i++) {
+    const f = foods[i]; if (!inView(f.x, f.y)) continue;
+    const r = (3 + f.v * 1.6) * (i % 2 ? pulse : 2 - pulse);
+    ctx.fillStyle = 'rgba(58,160,255,.25)'; ctx.beginPath(); ctx.arc(f.x, f.y, r * 2.2, 0, 7); ctx.fill();
+    ctx.fillStyle = f.v === 3 ? '#ffb347' : '#7cc4ff'; ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, 7); ctx.fill();
+  }
+  for (const d of drops.values()) {
+    if (!inView(d.x, d.y)) continue;
+    const r = Math.min(12, 4 + d.v * .7) * pulse;
+    ctx.fillStyle = 'rgba(255,179,71,.3)'; ctx.beginPath(); ctx.arc(d.x, d.y, r * 2, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.arc(d.x, d.y, r, 0, 7); ctx.fill();
+  }
+  // труби, менші зверху
+  for (const s of all.slice().sort((a, b) => b.m - a.m)) if (s.alive !== false) drawPipe(s, z);
+
+  // повідомлення
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (S.msgT > 0) {
+    ctx.globalAlpha = Math.min(1, S.msgT * 2); ctx.font = '900 17px Unbounded, sans-serif'; ctx.textAlign = 'center';
+    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(S.msg, W / 2, 110); ctx.fillStyle = '#ffd34d'; ctx.fillText(S.msg, W / 2, 110); ctx.globalAlpha = 1;
+  }
+  // мінікарта
+  if (S.run) {
+    const mr = 46, mx = 16 + mr, my = H - 24 - mr;
+    ctx.fillStyle = 'rgba(10,20,36,.7)'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(242,194,48,.6)'; ctx.lineWidth = 2; ctx.stroke();
+    for (const s of all) { ctx.fillStyle = s === me ? '#f2c230' : s.bot ? '#8a96a3' : '#5fd38d'; ctx.beginPath(); ctx.arc(mx + s.x / R * mr, my + s.y / R * mr, s === me ? 3.5 : 2.5, 0, 7); ctx.fill(); }
+  }
+}
+
+let hudT = 0;
+function hud(all) {
+  if (!S.run || !me) return;
+  if (++hudT % 10) return;
+  $('len').textContent = Math.round(me.m);
+  $('on').textContent = net && net.status === 'online' ? `● онлайн ${net.humans()}` : '○ офлайн';
+  const top = all.slice().sort((a, b) => b.m - a.m).slice(0, 6);
+  if (!top.includes(me)) top.push(me);
+  $('board').innerHTML = top.map((s, i) => `<div class="${s === me ? 'me' : ''}"><span>${all.indexOf(s) >= 0 ? (all.slice().sort((a, b) => b.m - a.m).indexOf(s) + 1) : ''}. ${esc(s.name)}</span><b>${Math.round(s.m)}</b></div>`).join('');
+}
+
+function start() {
+  audio();
+  me = makeSnake(net.me.id, net.me.name, false); me.col = COLORS[0];
+  S.run = true; S.best = 30; S.kills = 0; S.t0 = performance.now(); steer = null;
+  $('start').classList.remove('on'); $('over').classList.remove('on');
+  $('hud').hidden = false; bbtn.hidden = false;
+  say(rnd(['Прокладай трубу! 🔧', 'Газ пішов! 🔥', 'Не врізайся в Дуденка!']));
+}
+$('play').onclick = start; $('again').onclick = start;
+
+// герой на заставці
+(function hero() {
+  const hc = $('heroC'), h = hc.getContext('2d'); let t = 0;
+  (function loop() {
+    t += .05; h.clearRect(0, 0, 520, 220); h.lineCap = 'round';
+    const path = []; for (let k = 0; k < 40; k++) path.push([470 - k * 11, 110 + Math.sin(t - k * .25) * 45]);
+    for (const [lw, cl] of [[44, '#9a7a12'], [38, '#f2c230']]) { h.strokeStyle = cl; h.lineWidth = lw; h.beginPath(); path.forEach(([x, y], i) => i ? h.lineTo(x, y) : h.moveTo(x, y)); h.stroke(); }
+    h.strokeStyle = 'rgba(255,255,255,.35)'; h.lineWidth = 8; h.beginPath(); path.forEach(([x, y], i) => i ? h.lineTo(x - 6, y - 8) : h.moveTo(x - 6, y - 8)); h.stroke();
+    const [hx, hy] = path[0]; h.fillStyle = '#9a7a12'; h.beginPath(); h.arc(hx, hy, 26, 0, 7); h.fill(); h.fillStyle = '#f2c230'; h.beginPath(); h.arc(hx, hy, 22, 0, 7); h.fill();
+    h.fillStyle = '#d33'; h.fillRect(hx - 4, hy - 34, 8, 68);
+    for (const s of [-1, 1]) { h.fillStyle = '#fff'; h.beginPath(); h.arc(hx + 10, hy + s * 10, 8, 0, 7); h.fill(); h.fillStyle = '#111'; h.beginPath(); h.arc(hx + 13, hy + s * 10, 4, 0, 7); h.fill(); }
+    if (!S.run) requestAnimationFrame(loop); else setTimeout(() => requestAnimationFrame(loop), 500);
+  })();
+})();
+
+Net.connect('snake', onMsg).then((n) => {
+  net = n; const pb = $('play'); pb.disabled = false; pb.style.opacity = 1; pb.textContent = 'Прокласти трубу';
+  const el = $('onlineS');
+  const upd = () => {
+    if (n.status !== 'online') { el.className = 'online off'; el.textContent = 'Немає зв\'язку з сервером, граєш з ботами'; return; }
+    el.className = 'online';
+    const names = n.names();
+    el.innerHTML = `● Зараз у грі: ${names.length}<br><span style="color:#9db4cf;font-weight:500">${names.map(esc).join(', ')}</span>`;
+  };
+  upd(); setInterval(upd, 2000);
+});
+Rating.load('snake').then((r) => Rating.render($('topStart'), r, '🏆 Найдовші труби служби', 3));
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
