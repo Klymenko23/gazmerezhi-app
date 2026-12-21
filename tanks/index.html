@@ -65,7 +65,7 @@ h1 span{color:var(--gold)}
   <div class="rules">
     Бій на подвір'ї служби між гаражами і будками ГРП. Грають <b>усі зі служби одночасно</b>, онлайн.<br>
     <b>Лівою рукою</b> веди по екрану, щоб їхати. Башта сама цілиться в найближчого. <b>ВОГОНЬ</b> праворуч, тримай і стріляй.<br>
-    У танка 5 життів. 🧯 лагодить, 🔥 швидкострільність, 🛡️ щит, ☕ кава для швидкості. <b>Червоні балони ГАЗ вибухають</b>, якщо в них стрельнути: підманюй ворогів поближче 💥 Підбили: через 3 секунди знову в бій.
+    У танка 5 життів. 🧯 лагодить, 🔥 швидкострільність, 🛡️ щит, ☕ кава для швидкості. <b>Червоні балони ГАЗ вибухають</b>, а жовті труби проривають газом 💥 Обходь <b>газові факели</b>, ховайся в <b>зелених хмарах газу</b> (там тебе не видно), стрибай у <b>люки</b> і не буксуй на <b>ожеледі</b> 🧊 Підбили: через 3 секунди знову в бій.
   </div>
   <div id="topStart"></div>
   <button class="go" id="play" disabled style="opacity:.5">Підключаюсь…</button>
@@ -120,6 +120,27 @@ for (let tries = 0; walls.length < 34 && tries < 800; tries++) {
 }
 const PICKS = [[AW / 2, AH / 2, 'heal'], [300, 300, 'fire'], [AW - 300, AH - 300, 'fire'], [AW - 300, 300, 'heal'], [300, AH - 300, 'heal'], [AW / 2, 220, 'shield'], [AW / 2, AH - 220, 'speed'], [220, AH / 2, 'speed'], [AW - 220, AH / 2, 'shield']]
   .map(([x, y, k]) => ({ x, y, k, cd: 0 }));
+// газові факели, люки, ожеледь і хмари газу
+const FLARES = [{ x: 420, y: 900, a: 0 }, { x: 1380, y: 900, a: Math.PI }, { x: 900, y: 420, a: Math.PI / 2 }, { x: 900, y: 1380, a: -Math.PI / 2 }];
+const HOLES = [[130, 700], [1100, 130], [1670, 1100], [700, 1670]];
+const ICE = [{ x: 600, y: 620, r: 160 }, { x: 1200, y: 1180, r: 160 }, { x: 1250, y: 560, r: 110 }];
+const FLAME_LEN = 190;
+function flareState(i) { const ph = (Date.now() / 1000 + i * 1.5) % 6; return ph >= 4.6 ? 'on' : ph >= 3.6 ? 'warn' : 'off'; }
+function inFlame(t) {
+  for (let i = 0; i < FLARES.length; i++) {
+    if (flareState(i) !== 'on') continue;
+    const f = FLARES[i], dx = t.x - f.x, dy = t.y - f.y, along = dx * Math.cos(f.a) + dy * Math.sin(f.a), side = -dx * Math.sin(f.a) + dy * Math.cos(f.a);
+    if (along > 10 && along < FLAME_LEN && Math.abs(side) < 26 + along * .18) return true;
+  }
+  return false;
+}
+function clouds() { const t = Date.now() / 1000; return [0, 1, 2].map((k) => ({ x: 900 + Math.sin(t * .045 + k * 2.1) * 620, y: 900 + Math.cos(t * .033 + k * 1.4) * 620, r: 120 })); }
+const inCloud = (x, y) => clouds().some((c) => Math.hypot(c.x - x, c.y - y) < c.r * .85);
+const onIce = (x, y) => ICE.some((c) => Math.hypot(c.x - x, c.y - y) < c.r);
+[...FLARES.map((f) => [f.x, f.y, 70]), ...HOLES.map(([x, y]) => [x, y, 60]), ...ICE.map((c) => [c.x, c.y, c.r * .6])].forEach(([x, y, m]) => {
+  for (let i = walls.length - 1; i >= 0; i--) { const w = walls[i]; if (x > w.x - m && x < w.x + w.w + m && y > w.y - m && y < w.y + w.h + m) walls.splice(i, 1); }
+});
+FLARES.forEach((f) => { for (let i = walls.length - 1; i >= 0; i--) { const w = walls[i]; for (let d = 0; d < FLAME_LEN; d += 30) { const x = f.x + Math.cos(f.a) * d, y = f.y + Math.sin(f.a) * d; if (x > w.x - 30 && x < w.x + w.w + 30 && y > w.y - 30 && y < w.y + w.h + 30) { walls.splice(i, 1); break; } } } });
 PICKS.forEach((p) => { for (let i = walls.length - 1; i >= 0; i--) { const w = walls[i]; if (p.x > w.x - 50 && p.x < w.x + w.w + 50 && p.y > w.y - 50 && p.y < w.y + w.h + 50) walls.splice(i, 1); } });
 
 function inWall(x, y, r) { if (x < r || y < r || x > AW - r || y > AH - r) return true; return walls.some((w) => !(w.dead > 0) && x + r > w.x && x - r < w.x + w.w && y + r > w.y && y - r < w.y + w.h); }
@@ -143,8 +164,9 @@ const COLORS = [['#f2c230', '#9a7a12'], ['#3aa0ff', '#1a5a9c'], ['#5fd38d', '#2b
 function colorOf(id) { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) | 0; return COLORS[1 + Math.abs(h) % (COLORS.length - 1)]; }
 const BOT_NAMES = ['Дуденко', 'Петрович', 'Сироватка', 'Інспектор', 'Майстер Коля'];
 const STREAK = { 3: '🔥 три поспіль! Майстер дільниці', 5: '👑 п\'ять поспіль! Головний інженер', 8: '🚨 вісім! Викликайте аварійку' };
-const BOT_TALK = ['Де звіт?!', 'Зараз буде догана!', 'Я після обіду, тримайтесь', 'Хто взяв мій ключ?', 'Чого стоїмо?', 'За мною, хлопці!'];
+const BOT_TALK = ['Пахне газом…', 'Хто не закрив кран?!', 'Перевірка лічильника!', 'Не паліть біля ГРП!', 'Де звіт?!', 'Зараз буде догана!', 'Я після обіду, тримайтесь', 'Хто взяв мій ключ?', 'Чого стоїмо?', 'За мною, хлопці!'];
 const KILL_LINES = [
+  (a, b) => `${b} надихався газу 💨`, (a, b) => `${a} перекрив вентиль для ${b} 🔧`, (a, b) => `${b} забув акт перевірки 📋`, (a, b) => `${a} опломбував ${b} 🔒`,
   (a, b) => `${a} видав догану: ${b} 📕`, (a, b) => `${a} закрив заявку на ${b} 🔧`, (a, b) => `${b} пішов писати пояснювальну ✍️`,
   (a, b) => `${a} перекрив газ для ${b} 🔥`, (a, b) => `${b} дзвонить жінці скаржитись 📞`, (a, b) => `${a} списав ${b} в утиль`,
 ];
@@ -158,7 +180,7 @@ let bullets = [], parts = [], bulletSeq = 0;
 const S = { run: false };
 
 function allTanks() { const l = [...others.values(), ...bots]; if (me) l.push(me); return l; }
-function nameOf(id) { if (me && me.id === id) return me.name; const t = others.get(id) || bots.find((b) => b.id === id); return t ? t.name : 'хтось'; }
+function nameOf(id) { if (id === 'flare') return 'Газовий факел 🔥'; if (id === 'leak') return 'Прорив труби 💨'; if (me && me.id === id) return me.name; const t = others.get(id) || bots.find((b) => b.id === id); return t ? t.name : 'хтось'; }
 
 function feed(t) {
   const el = document.createElement('div'); el.textContent = t; $('feed').prepend(el);
@@ -189,6 +211,16 @@ function blowCyl(w, owner, remote) {
     const d = Math.hypot(t.x - cx, t.y - cy);
     if (d < 120) { const n = d < 70 ? 2 : 1; for (let k = 0; k < n && !t.dead; k++) damage(t, { id: 'cyl' + Math.random(), x: t.x, y: t.y, o: owner }); }
   }
+}
+let leaks = [];
+function blowLeak(x, y, owner, remote) {
+  const now = performance.now();
+  if (leaks.some((l) => now - l.at < 1500 && Math.hypot(l.x - x, l.y - y) < 70)) return;
+  leaks.push({ x, y, at: now, t: 1 });
+  if (!remote && net) net.send('leak', { x: Math.round(x), y: Math.round(y), o: owner });
+  for (let k = 0; k < 25; k++) { const a = Math.random() * 7, sp = Math.random() * 4 + 1; parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 1, col: rnd(['#7cc4ff', '#ffb347', '#ff5a1f']) }); }
+  tone(900, 200, .4, 'sawtooth', .05);
+  for (const t of [me, ...bots].filter(Boolean)) if (!t.dead && Math.hypot(t.x - x, t.y - y) < 70) damage(t, { id: 'lk' + Math.random(), x: t.x, y: t.y, o: owner });
 }
 function botSay(b, txt) { b.say = txt; b.sayT = 150; net && net.send('say', { id: b.id, s: txt }); }
 let shake = 0, tracks = [], trackT = 0;
@@ -236,6 +268,7 @@ function onMsg(m) {
   } else if (m.t === 'hit') { bullets = bullets.filter((b) => b.id !== d.b); }
   else if (m.t === 'kill') { const t = others.get(d.v); if (t) { t.dead = true; boom(t.x, t.y, 40); } onKill(d.v, d.vn, d.o, d.on); }
   else if (m.t === 'feed') feed(d.t);
+  else if (m.t === 'leak') blowLeak(d.x, d.y, d.o, true);
   else if (m.t === 'say') { const t = others.get(d.id); if (t) { t.say = d.s; t.sayT = 150; } }
   else if (m.t === 'cyl') { const w = walls[d.i]; if (w && !(w.dead > 0)) blowCyl(w, d.o, true); }
   else if (m.t === 'pick') { const p = PICKS[d.i]; if (p) p.cd = 900; }
@@ -280,7 +313,7 @@ function readJoy() {
 
 function aimAt(t) {
   let best = null, bd = 560;
-  for (const o of allTanks()) { if (o === t || o.dead) continue; const d = Math.hypot(o.x - t.x, o.y - t.y); if (d < bd && los(t, o)) { bd = d; best = o; } }
+  for (const o of allTanks()) { if (o === t || o.dead) continue; const d = Math.hypot(o.x - t.x, o.y - t.y); if (inCloud(o.x, o.y) && d > 110) continue; if (d < bd && los(t, o)) { bd = d; best = o; } }
   return best;
 }
 function rotTo(cur, tgt, sp) { let d = tgt - cur; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return cur + Math.max(-sp, Math.min(sp, d)); }
@@ -308,6 +341,18 @@ function botThink(b, dt) {
 }
 
 function updateTank(t, dt) {
+  if (!t.dead) {
+    t.flameCd = (t.flameCd || 0) - dt; t.tpCd = (t.tpCd || 0) - dt;
+    if (t.flameCd <= 0 && inFlame(t)) { t.flameCd = 45; damage(t, { id: 'fl' + Math.random(), x: t.x, y: t.y, o: 'flare' }); if (t === me) feed('🔥 Обпікся об газовий факел!'); }
+    if (t.tpCd <= 0) for (let i = 0; i < HOLES.length; i++) {
+      if (Math.hypot(HOLES[i][0] - t.x, HOLES[i][1] - t.y) < 24) {
+        const [nx, ny] = HOLES[(i + 1) % HOLES.length], cx = AW / 2 - nx, cy = AH / 2 - ny, d = Math.hypot(cx, cy);
+        boom(t.x, t.y, 12, '#555'); t.x = nx + cx / d * 50; t.y = ny + cy / d * 50; t.tx = t.x; t.ty = t.y; t.vx = t.vy = 0; t.tpCd = 200; boom(t.x, t.y, 12, '#555');
+        if (t === me) { feed(rnd(['🕳️ Проліз через люк', '🕳️ Колектор вивів в інше місце', '🕳️ Пахне каналізацією, але швидко'])); tone(300, 900, .3, 'sine', .07); }
+        break;
+      }
+    }
+  }
   t.cd -= dt; t.rapid -= dt; t.shield = (t.shield || 0) - dt; t.fast = (t.fast || 0) - dt;
   for (let i = 0; i < PICKS.length; i++) {
     const p = PICKS[i];
@@ -341,11 +386,16 @@ function frame(now) {
   if (S.run && me) {
     readJoy();
     if (!me.dead) {
+      let tvx = 0, tvy = 0;
       if (joyV.x || joyV.y) {
         me.a = rotTo(me.a, Math.atan2(joyV.y, joyV.x), .14 * dt);
         const sp = (me.fast > 0 ? 4.8 : 3.3) * Math.hypot(joyV.x, joyV.y);
-        me.x += Math.cos(me.a) * sp * dt; me.y += Math.sin(me.a) * sp * dt; collide(me);
+        tvx = Math.cos(me.a) * sp; tvy = Math.sin(me.a) * sp;
       }
+      const ice = onIce(me.x, me.y);
+      if (ice) { me.vx = (me.vx || 0) + (tvx - (me.vx || 0)) * .035 * dt; me.vy = (me.vy || 0) + (tvy - (me.vy || 0)) * .035 * dt; if (!me.wasIce) { feed('🧊 Ожеледь! Гальма не працюють'); me.wasIce = true; } }
+      else { me.vx = tvx; me.vy = tvy; me.wasIce = false; }
+      if (me.vx || me.vy) { const ox = me.x, oy = me.y; me.x += me.vx * dt; me.y += me.vy * dt; collide(me); if (ice && Math.hypot(me.x - ox - me.vx * dt, me.y - oy - me.vy * dt) > .5) { me.vx *= -.4; me.vy *= -.4; } }
       const tgt = aimAt(me);
       me.ta = rotTo(me.ta, tgt ? Math.atan2(tgt.y - me.y, tgt.x - me.x) : me.a, .16 * dt);
       if (fireHeld) fire(me);
@@ -374,6 +424,7 @@ function frame(now) {
         b.life = 0; boom(b.x, b.y, 5, '#aaa');
         const cw = walls.find((w) => w.k === 'cyl' && !(w.dead > 0) && Math.hypot(w.x + w.w / 2 - b.x, w.y + w.h / 2 - b.y) < w.w / 2 + 6);
         if (cw) blowCyl(cw, b.o, false);
+        else if (walls.some((w) => w.k === 'pipe' && !(w.dead > 0) && b.x > w.x - 4 && b.x < w.x + w.w + 4 && b.y > w.y - 4 && b.y < w.y + w.h + 4)) blowLeak(b.x, b.y, b.o, false);
         break;
       }
       const victim = allTanks().find((t) => t.id !== b.o && !t.dead && Math.hypot(t.x - b.x, t.y - b.y) < TR + 3);
@@ -472,11 +523,48 @@ function draw(now) {
   }
   for (const tr of tracks) { ctx.save(); ctx.translate(tr.x, tr.y); ctx.rotate(tr.a); ctx.fillStyle = `rgba(20,20,20,${tr.t * .35})`; ctx.fillRect(-4, -20, 8, 8); ctx.fillRect(-4, 12, 8, 8); ctx.restore(); }
   for (const w of walls) drawWall(w);
-  for (const t of allTanks()) drawTank(t);
+  for (const c of ICE) {
+    const g = ctx.createRadialGradient(c.x, c.y, 10, c.x, c.y, c.r); g.addColorStop(0, 'rgba(220,245,255,.75)'); g.addColorStop(.85, 'rgba(160,215,245,.55)'); g.addColorStop(1, 'rgba(160,215,245,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; for (let k = 0; k < 5; k++) { const a = k * 1.3 + c.x; ctx.beginPath(); ctx.moveTo(c.x + Math.cos(a) * 20, c.y + Math.sin(a) * 20); ctx.lineTo(c.x + Math.cos(a) * c.r * .7, c.y + Math.sin(a + .2) * c.r * .7); ctx.stroke(); }
+  }
+  for (const [x, y] of HOLES) {
+    ctx.fillStyle = '#1b1f24'; ctx.beginPath(); ctx.arc(x, y, 24, 0, 7); ctx.fill(); ctx.strokeStyle = '#6c7780'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.strokeStyle = '#3d454e'; ctx.lineWidth = 2; for (let k = -12; k <= 12; k += 8) { ctx.beginPath(); ctx.moveTo(x + k, y - 20); ctx.lineTo(x + k, y + 20); ctx.stroke(); }
+    ctx.fillStyle = `rgba(150,220,90,${.2 + .15 * Math.sin(now / 300 + x)})`; ctx.beginPath(); ctx.arc(x, y, 30, 0, 7); ctx.fill();
+  }
+  FLARES.forEach((f, i) => {
+    const st = flareState(i);
+    if (st !== 'off') {
+      ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.a);
+      const L = st === 'on' ? FLAME_LEN : 40 + Math.random() * 15, wdt = st === 'on' ? 50 : 14;
+      const g = ctx.createLinearGradient(0, 0, L, 0); g.addColorStop(0, 'rgba(120,190,255,.95)'); g.addColorStop(.35, 'rgba(255,200,80,.9)'); g.addColorStop(1, 'rgba(255,80,30,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(10, -10); ctx.quadraticCurveTo(L * .5, -wdt - Math.random() * 8, L, 0); ctx.quadraticCurveTo(L * .5, wdt + Math.random() * 8, 10, 10); ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = '#5a646e'; ctx.beginPath(); ctx.arc(f.x, f.y, 20, 0, 7); ctx.fill();
+    for (let k = 0; k < 4; k++) { ctx.fillStyle = k % 2 ? '#fff' : '#d33'; ctx.beginPath(); ctx.arc(f.x, f.y, 16 - k * 4, 0, 7); ctx.fill(); }
+    if (st === 'warn') { ctx.fillStyle = 'rgba(255,210,77,.9)'; ctx.font = '900 14px Unbounded, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚠', f.x, f.y - 26); }
+  });
+  for (const t of allTanks()) {
+    if (t !== me && !t.dead && inCloud(t.x, t.y) && (!me || Math.hypot(t.x - me.x, t.y - me.y) > 110)) continue;
+    drawTank(t);
+  }
+  for (const c of clouds()) {
+    const g = ctx.createRadialGradient(c.x, c.y, 10, c.x, c.y, c.r); g.addColorStop(0, 'rgba(150,215,90,.75)'); g.addColorStop(.7, 'rgba(120,190,80,.55)'); g.addColorStop(1, 'rgba(120,190,80,0)');
+    ctx.fillStyle = g; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(c.x + Math.cos(k * 1.26 + now / 2000) * 40, c.y + Math.sin(k * 1.26 + now / 2000) * 30, c.r * .7, 0, 7); ctx.fill(); }
+  }
+  if (me && !me.dead && inCloud(me.x, me.y)) { ctx.globalAlpha = .6; drawTank(me); ctx.globalAlpha = 1; }
+  for (const l of leaks) { l.t -= .02; if (l.t > 0) { ctx.fillStyle = `rgba(124,196,255,${l.t * .5})`; ctx.beginPath(); ctx.arc(l.x, l.y, 70 * (1.2 - l.t), 0, 7); ctx.fill(); } }
+  leaks = leaks.filter((l) => l.t > 0);
   for (const b of bullets) { ctx.fillStyle = '#ffd34d'; ctx.shadowColor = '#ffb347'; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(b.x, b.y, 4.5, 0, 7); ctx.fill(); ctx.shadowBlur = 0; }
   for (const p of parts) { ctx.globalAlpha = Math.max(0, p.t); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, 3 + (1 - p.t) * 6, 0, 7); ctx.fill(); }
   ctx.globalAlpha = 1;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (me && !me.dead && inCloud(me.x, me.y)) { ctx.fillStyle = 'rgba(120,190,80,.18)'; ctx.fillRect(0, 0, W, H); ctx.font = '800 13px Unbounded, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#c8f59a'; ctx.fillText('💨 Ти в хмарі газу: тебе не видно', W / 2, H - 140); }
+  if (me && !me.dead && onIce(me.x, me.y)) { ctx.font = '800 13px Unbounded, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#d8f2ff'; ctx.fillText('🧊 Ковзко!', W / 2, H - 160); }
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
+  for (let k = 0; k < 60; k++) { const sx = (k * 97 + now * .02 * (1 + k % 3)) % W, sy = (k * 53 + now * .05 * (1 + k % 4)) % H; ctx.fillRect(sx, sy, 2 + k % 2, 2 + k % 2); }
   const j = joy || mjoy;
   if (j && S.run) {
     ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(j.x, j.y, 60, 0, 7); ctx.stroke();
