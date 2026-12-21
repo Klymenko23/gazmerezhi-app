@@ -67,6 +67,13 @@ h2{font-size:24px;margin:0 0 8px}
 .quit{position:absolute;right:8px;bottom:8px;z-index:3;background:rgba(15,12,34,.7);border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:6px 9px;font:700 10px 'JetBrains Mono',monospace}
 .callbtn{width:100%;max-width:420px;margin-top:10px;background:transparent;border:2px dashed currentColor;border-radius:14px;padding:12px;font:800 13px Unbounded,sans-serif;color:#5fd38d}
 .callbtn:disabled{opacity:.55}
+.ars{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:440px}
+.ars button{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 8px;text-align:left;color:var(--text);font:700 12px Unbounded,sans-serif;line-height:1.3}
+.ars button small{display:block;font:500 10px/1.35 'JetBrains Mono',monospace;color:var(--muted);margin-top:3px}
+.ars button.sel{border-color:var(--orange);box-shadow:0 0 0 2px rgba(255,122,46,.35)}
+.ars button.used{opacity:.35}
+.ars button .n{float:right;color:var(--gold);font-family:'JetBrains Mono',monospace}
+.weap .v{cursor:pointer}
 </style>
 </head>
 <body>
@@ -101,7 +108,7 @@ h2{font-size:24px;margin:0 0 8px}
   <div class="rules">
     Танки стоять на пагорбах і стріляють по черзі. Виставляєш <b>кут і силу</b>, дивишся на <b>вітер</b> і бахаєш.<br>
     Можна просто <b>тягнути пальцем по полю</b>: куди тягнеш, туди і ствол, далі від танка значить сильніше.<br>
-    У кожного <b>8 пострілів</b>. Очки дають за шкоду суперникові. Влучив у себе: очки йдуть суперникові 😅
+    У кожного <b>10 пострілів</b> і <b>8 випадкових спецснарядів</b> на бій: заморозка, вулкан, павук, бур, салют, самонавідна догана, переведення танка та інші. Тисни на назву зброї, щоб побачити весь арсенал. Очки дають за шкоду суперникові. Влучив у себе: очки йдуть суперникові 😅
   </div>
   <button class="go" id="vsBot">Грати з Дуденком 🤖</button>
   <button class="callbtn" id="callBtn">📣 Покликати колег у групу</button>
@@ -118,6 +125,11 @@ h2{font-size:24px;margin:0 0 8px}
   <div id="topEnd" style="width:100%;max-width:420px;margin-top:10px"></div>
 </div>
 
+<div class="overlay" id="arsenal" style="z-index:7;justify-content:flex-start">
+  <div class="kicker" style="margin-top:6px">Арсенал на цей бій</div>
+  <div class="ars" id="arsList"></div>
+  <button class="go ghost" id="arsClose">Закрити</button>
+</div>
 <div class="toast" id="toast"><div id="toastT"></div><div class="btns" id="toastB"></div></div>
 
 <script>
@@ -146,16 +158,34 @@ const SFX = {
 };
 
 // ---------- світ ----------
-const WW = 460, WH = 560, G = .12, WINDK = .0016, SHOTS = 8, MOVES = 4;
+const WW = 460, WH = 560, G = .12, WINDK = .0016, SHOTS = 10, MOVES = 4, LOADOUT = 8;
 const WEAPONS = [
-  { id: 'shell', name: 'Балон', e: '🧨', r: 22, dmg: 30, n: 99 },
-  { id: 'big', name: 'Великий балон', e: '🛢️', r: 36, dmg: 45, n: 3 },
-  { id: 'triple', name: 'Трійка балонів', e: '🎯', r: 18, dmg: 22, n: 3 },
-  { id: 'hail', name: 'Злива доган', e: '📕', r: 14, dmg: 14, n: 2 },
-  { id: 'roller', name: 'Котюча догана', e: '🎳', r: 26, dmg: 36, n: 2 },
-  { id: 'dirt', name: 'Самоскид піску', e: '🏔️', r: 42, dmg: 0, n: 2 },
-  { id: 'holder', name: 'Газгольдер', e: '💣', r: 70, dmg: 70, n: 1 },
+  { id: 'shell', name: 'Балон', e: '🧨', r: 22, dmg: 30, d: 'Звичайний постріл, скільки хочеш' },
+  { id: 'big', name: 'Великий балон', e: '🛢️', r: 36, dmg: 45, d: 'Більший вибух' },
+  { id: 'triple', name: 'Трійка балонів', e: '🎯', r: 18, dmg: 22, d: 'Три балони віялом' },
+  { id: 'five', name: 'П\'ятірка', e: '🖐️', r: 15, dmg: 16, d: 'П\'ять балонів широким віялом' },
+  { id: 'hail', name: 'Злива доган', e: '📕', r: 14, dmg: 14, d: 'Над ціллю розсипається на 6' },
+  { id: 'salute', name: 'Салют на премію', e: '🎆', r: 10, dmg: 8, d: 'Розсипається на 9 іскор' },
+  { id: 'roller', name: 'Котюча догана', e: '🎳', r: 26, dmg: 36, d: 'Котиться з гірки до танка' },
+  { id: 'bouncer', name: 'Стрибучий м\'яч', e: '⚽', r: 24, dmg: 26, d: '3 рази відскакує, бахає на кожному' },
+  { id: 'freeze', name: 'Холодний газ', e: '❄️', r: 26, dmg: 12, d: 'Заморожує: суперник не крутить ствол і не їздить' },
+  { id: 'homing', name: 'Самонавідна догана', e: '🧭', r: 22, dmg: 30, d: 'Після вершини сама довертає на суперника' },
+  { id: 'sniper', name: 'Прямий постріл', e: '🎯', r: 12, dmg: 34, d: 'Летить майже прямо і швидко' },
+  { id: 'volcano', name: 'Вулкан', e: '🌋', r: 18, dmg: 15, d: 'Вибух і 6 вогняних кульок угору' },
+  { id: 'spider', name: 'Павук', e: '🕷️', r: 16, dmg: 14, d: 'Вибух і 6 лапок у різні боки' },
+  { id: 'chain', name: 'Ланцюгова реакція', e: '⛓️', r: 18, dmg: 15, d: '4 вибухи підряд уперед' },
+  { id: 'digger', name: 'Бур', e: '⛏️', r: 16, dmg: 18, d: 'Вгризається в землю, підкопує танк' },
+  { id: 'push', name: 'Пинок від начальника', e: '🥾', r: 12, dmg: 6, d: 'Відкидає танки від вибуху' },
+  { id: 'holder', name: 'Газгольдер', e: '💣', r: 70, dmg: 70, d: 'Величезний вибух' },
+  { id: 'dirt', name: 'Самоскид піску', e: '🏔️', r: 42, dmg: 0, d: 'Насипає горб для захисту' },
+  { id: 'wall', name: 'Бетонна плита', e: '🧱', r: 0, dmg: 0, d: 'Ставить високу стіну де впаде' },
+  { id: 'teleport', name: 'Переведення', e: '🚐', r: 0, dmg: 0, d: 'Твій танк переїжджає туди, де впало' },
+  // частинки інших снарядів
+  { id: 'ember', name: '', r: 11, dmg: 9, hidden: true }, { id: 'leg', name: '', r: 11, dmg: 9, hidden: true },
+  { id: 'link', name: '', r: 18, dmg: 15, hidden: true }, { id: 'spark', name: '', r: 10, dmg: 7, hidden: true },
+  { id: 'hop', name: '', r: 12, dmg: 8, hidden: true },
 ];
+const PICKABLE = WEAPONS.filter((w) => !w.hidden && w.id !== 'shell');
 const WMAP = Object.fromEntries(WEAPONS.map((w) => [w.id, w]));
 
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -198,12 +228,17 @@ function mound(cx, cy, r) {
 let net = null, Gm = null;
 const anim = { parts: [], booms: [], floats: [], trail: [] };
 
+function loadout(seed) {
+  const r = mulberry(seed + 99), pool = PICKABLE.slice(), out = { shell: 99 };
+  for (let k = 0; k < LOADOUT && pool.length; k++) out[pool.splice(Math.floor(r() * pool.length), 1)[0].id] = 1;
+  return out;
+}
 function newGame(opts) {
   genTerrain(opts.seed);
   const mk = (i, info) => ({
     i, id: info.id, name: info.name, me: !!info.me, bot: !!info.bot,
     x: i ? WW - 55 : 55, y: 0, a: i ? 135 : 45, p: 60, score: 0, moves: MOVES, shots: 0, w: 0,
-    ammo: Object.fromEntries(WEAPONS.map((w) => [w.id, w.n])), col: i ? ['#ff7a2e', '#9c3f0e'] : ['#f2c230', '#9a7a12'],
+    ammo: loadout(opts.seed), frozen: 0, col: i ? ['#ff7a2e', '#9c3f0e'] : ['#f2c230', '#9a7a12'],
   });
   Gm = { mode: opts.mode, mid: opts.mid, seed: opts.seed, opp: opts.opp, turn: 0, phase: 'aim', projs: [], players: [mk(0, opts.p0), mk(1, opts.p1)], timer: 45, pending: [], said: '' };
   for (const pl of Gm.players) pl.y = gAt(pl.x);
@@ -221,13 +256,14 @@ function canAct() { return Gm && Gm.phase === 'aim' && cur().me; }
 
 // ---------- постріл (однаково на всіх пристроях) ----------
 function fire(a, p, wid) {
-  const pl = cur(), w = WMAP[wid];
+  const pl = cur();
   pl.a = a; pl.p = p; pl.shots++;
-  if (w.n < 99) pl.ammo[wid]--;
-  if (pl.ammo[pl.w ? WEAPONS[pl.w].id : 'shell'] <= 0) pl.w = 0;
-  const rad = a * Math.PI / 180, v = p * .11;
+  if (wid !== 'shell') pl.ammo[wid] = Math.max(0, (pl.ammo[wid] || 0) - 1);
+  if (!(pl.ammo[WEAPONS[pl.w].id] > 0)) pl.w = 0;
+  Gm.srng = mulberry(Gm.seed + Gm.turn * 31 + 7);
+  const rad = a * Math.PI / 180, v = p * .11 * (wid === 'sniper' ? 1.5 : 1);
   const bx = pl.x + Math.cos(rad) * 19, by = pl.y - 13 - Math.sin(rad) * 19;
-  const spread = wid === 'triple' ? [-4, 0, 4] : [0];
+  const spread = wid === 'triple' ? [-4, 0, 4] : wid === 'five' ? [-8, -4, 0, 4, 8] : [0];
   Gm.projs = spread.map((d) => { const rr = (a + d) * Math.PI / 180; return { x: bx, y: by, vx: Math.cos(rr) * v, vy: -Math.sin(rr) * v, w: wid, owner: pl.i, mode: 'fly', t: 0 }; });
   Gm.phase = 'fly'; Gm.stepAcc = 0; anim.trail = [];
   SFX.shot(); haptic('medium');
@@ -236,9 +272,7 @@ function fire(a, p, wid) {
 }
 
 function explode(x, y, w, owner) {
-  const W0 = WMAP[w];
-  if (w === 'dirt') { mound(x, y, W0.r); anim.booms.push({ x, y, r: W0.r, t: 1, dirt: true }); tone(90, 60, .4, 'triangle', .1); return; }
-  const r = W0.r;
+  const W0 = WMAP[w], r = W0.r;
   for (const pl of Gm.players) {
     const d = Math.hypot(pl.x - x, pl.y - 8 - y);
     if (d < r + 10) {
@@ -251,10 +285,35 @@ function explode(x, y, w, owner) {
     }
   }
   crater(x, y, r);
-  anim.booms.push({ x, y, r, t: 1 });
-  for (let k = 0; k < r * .8; k++) { const a = Math.random() * 7, s = Math.random() * r / 9 + 1; anim.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1.5, t: 1, c: rnd(['#ffb347', '#ff5a1f', '#ffd34d', '#7cc4ff', '#6b4b2a']), s: 2 + Math.random() * 3 }); }
+  const ice = w === 'freeze';
+  anim.booms.push({ x, y, r, t: 1, ice });
+  for (let k = 0; k < r * .8; k++) { const a = Math.random() * 7, sp = Math.random() * r / 9 + 1; anim.parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.5, t: 1, c: ice ? rnd(['#bfe8ff', '#7cc4ff', '#ffffff']) : w === 'spark' ? rnd(['#ff6fb5', '#7CFC9A', '#ffd34d', '#7cc4ff']) : rnd(['#ffb347', '#ff5a1f', '#ffd34d', '#7cc4ff', '#6b4b2a']), s: 2 + Math.random() * 3 }); }
   SFX.boom(r); haptic(r > 30 ? 'heavy' : 'medium');
   Gm.shake = Math.min(14, r / 4);
+}
+
+// що робить снаряд, коли влучив
+function impact(pr, x, y) {
+  const R = Gm.srng, w = pr.w, sub = (o) => Gm.projs2.push(Object.assign({ owner: pr.owner, mode: 'fly', t: 0, split: true }, o));
+  if (w === 'dirt') { mound(x, y, 42); anim.booms.push({ x, y, r: 42, t: 1, dirt: true }); tone(90, 60, .4, 'triangle', .1); return; }
+  if (w === 'wall') { for (let k = -9; k <= 9; k++) { const xi = Math.round(x) + k; if (xi >= 0 && xi < WW) ground[xi] = Math.max(40, ground[xi] - 95); } terrainDirty = true; anim.booms.push({ x, y: y - 40, r: 30, t: 1, dirt: true }); tone(70, 50, .5, 'square', .08); return; }
+  if (w === 'teleport') {
+    const pl = Gm.players[pr.owner]; pl.x = Math.max(15, Math.min(WW - 15, x)); pl.y = Math.min(pl.y, gAt(pl.x) - 40);
+    anim.booms.push({ x, y, r: 26, t: 1, ice: true }); tone(400, 1600, .4, 'sine', .08); Gm.note = rnd(['🚐 Перевели в іншу службу', '🚐 Службовий бус довіз']); return;
+  }
+  if (w === 'bouncer' && (pr.b || 0) < 3) {
+    explode(x, y, 'hop', pr.owner);
+    pr.b = (pr.b || 0) + 1; pr.vy = -Math.abs(pr.vy) * .7 - 1; pr.vx *= .85; pr.y = gAt(pr.x) - 2; pr.t = 20;
+    Gm.projs2.push(pr); return;
+  }
+  if (w === 'digger') { pr.mode = 'dig'; pr.dig = 0; Gm.projs2.push(pr); return; }
+  if (w === 'roller') { pr.mode = 'roll'; pr.y = gAt(pr.x); Gm.projs2.push(pr); return; }
+  explode(x, y, w, pr.owner);
+  if (w === 'freeze') for (const pl of Gm.players) if (Math.hypot(pl.x - x, pl.y - 8 - y) < 46) { pl.frozen = 1; anim.floats.push({ x: pl.x, y: pl.y - 48, t: 2, txt: '❄️ заморожено', c: '#bfe8ff' }); }
+  if (w === 'push') for (const pl of Gm.players) { const dx = pl.x - x; if (Math.abs(dx) < 90) { pl.x = Math.max(15, Math.min(WW - 15, pl.x + Math.sign(dx || 1) * 55)); pl.y -= 20; anim.floats.push({ x: pl.x, y: pl.y - 40, t: 1.6, txt: '🥾 бац!', c: '#fff' }); } }
+  if (w === 'volcano') for (let k = 0; k < 6; k++) sub({ x, y: y - 6, vx: (R() - .5) * 4.5, vy: -3 - R() * 3.5, w: 'ember' });
+  if (w === 'spider') for (let k = 0; k < 6; k++) sub({ x, y: y - 4, vx: (k < 3 ? -1 : 1) * (1.2 + (k % 3) * .9), vy: -1.8 - R() * .6, w: 'leg' });
+  if (w === 'chain') { const dir = Math.sign(pr.vx) || 1; for (let k = 1; k <= 3; k++) sub({ x: x + dir * 26 * k, y, vx: 0, vy: 0, w: 'link', mode: 'delay', cnt: 14 * k }); }
 }
 
 function hitTank(x, y, owner, t) {
@@ -263,9 +322,11 @@ function hitTank(x, y, owner, t) {
 }
 
 function simStep() {
-  const out = [];
+  Gm.projs2 = [];
+  const out = Gm.projs2;
   for (const pr of Gm.projs) {
     pr.t++;
+    if (pr.mode === 'delay') { if (--pr.cnt <= 0) { const xx = Math.max(1, Math.min(WW - 2, pr.x)); explode(xx, gAt(xx) - 2, pr.w, pr.owner); } else out.push(pr); continue; }
     if (pr.mode === 'roll') {
       const xi = Math.round(pr.x), l = gAt(xi - 2), r = gAt(xi + 2);
       if (!pr.dir) pr.dir = r > l ? 1 : -1;
@@ -273,17 +334,29 @@ function simStep() {
       if (ny < pr.y - 3 || pr.t > 260 || nx < 1 || nx > WW - 2 || hitTank(nx, ny - 4, pr.owner, 99)) { explode(pr.x, pr.y - 4, pr.w, pr.owner); continue; }
       pr.x = nx; pr.y = ny; out.push(pr); continue;
     }
-    pr.vy += G; pr.vx += Gm.wind * WINDK; pr.x += pr.vx; pr.y += pr.vy;
-    if (pr.w === 'hail' && !pr.split && pr.vy > 0) {
-      for (let k = -2; k <= 3; k++) out.push({ x: pr.x, y: pr.y, vx: pr.vx + k * .55, vy: pr.vy, w: 'hail', owner: pr.owner, mode: 'fly', t: pr.t, split: true });
+    if (pr.mode === 'dig') {
+      pr.vy += .02; pr.vx *= .97; pr.vy = Math.min(pr.vy, 2); pr.x += pr.vx * .45; pr.y += Math.max(.6, pr.vy * .45); pr.dig++;
+      crater(pr.x, pr.y, 7);
+      if (pr.dig > 55 || pr.x < 1 || pr.x > WW - 2 || pr.y > WH - 6 || hitTank(pr.x, pr.y, pr.owner, 99)) explode(pr.x, pr.y, pr.w, pr.owner); else out.push(pr);
+      continue;
+    }
+    const gk = pr.w === 'sniper' ? .3 : 1;
+    pr.vy += G * gk; pr.vx += Gm.wind * WINDK * gk; pr.x += pr.vx; pr.y += pr.vy;
+    if (pr.w === 'homing' && pr.vy > 0) {
+      const o = other(Gm.players[pr.owner]), sp = Math.hypot(pr.vx, pr.vy);
+      let ang = Math.atan2(pr.vy, pr.vx), d = Math.atan2(o.y - 8 - pr.y, o.x - pr.x) - ang;
+      while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+      ang += Math.max(-.04, Math.min(.04, d)); pr.vx = Math.cos(ang) * sp; pr.vy = Math.sin(ang) * sp;
+    }
+    if ((pr.w === 'hail' || pr.w === 'salute') && !pr.split && pr.vy > 0) {
+      const n = pr.w === 'hail' ? [-2, -1, 0, 1, 2, 3] : [-4, -3, -2, -1, 0, 1, 2, 3, 4];
+      for (const k of n) out.push({ x: pr.x, y: pr.y, vx: pr.vx + k * (pr.w === 'hail' ? .55 : .5), vy: pr.vy - (pr.w === 'salute' ? 1 : 0), w: pr.w === 'hail' ? 'hail' : 'spark', owner: pr.owner, mode: 'fly', t: pr.t, split: true });
+      if (pr.w === 'salute') { tone(900, 1400, .2, 'sine', .05); for (let k = 0; k < 30; k++) { const a = Math.random() * 7; anim.parts.push({ x: pr.x, y: pr.y, vx: Math.cos(a) * 2.5, vy: Math.sin(a) * 2.5, t: 1, c: rnd(['#ff6fb5', '#7CFC9A', '#ffd34d', '#7cc4ff']), s: 2 }); } }
       continue;
     }
     if (pr.x < -5 || pr.x > WW + 5 || pr.y > WH + 20) continue;
-    if (hitTank(pr.x, pr.y, pr.owner, pr.t)) { explode(pr.x, pr.y, pr.w, pr.owner); continue; }
-    if (pr.y >= gAt(pr.x)) {
-      if (pr.w === 'roller') { pr.mode = 'roll'; pr.y = gAt(pr.x); out.push(pr); continue; }
-      explode(pr.x, Math.min(pr.y, gAt(pr.x) + 2), pr.w, pr.owner); continue;
-    }
+    if (hitTank(pr.x, pr.y, pr.owner, pr.t)) { if (pr.w === 'bouncer') pr.b = 3; impact(pr, pr.x, pr.y); continue; }
+    if (pr.y >= gAt(pr.x)) { impact(pr, pr.x, Math.min(pr.y, gAt(pr.x) + 2)); continue; }
     out.push(pr);
   }
   Gm.projs = out;
@@ -304,16 +377,19 @@ function endTurn() {
   else if (Gm.self) say(rnd(['Сам у себе 🤦', 'Самострел, пиши пояснювальну']));
   else say(rnd(['Мимо 💨', 'Повз, як премія', 'Майже!', 'Вітер підвів']));
   Gm.hit = 0; Gm.self = false;
-  if (Gm.mode === 'online' && pl.me) net.send('sync', { mid: Gm.mid, t: Gm.turn, g: Array.from(ground, (v) => Math.round(v * 10)), s: Gm.players.map((q) => q.score), y: Gm.players.map((q) => Math.round(q.y * 10)) });
+  if (Gm.note) { say(Gm.note); Gm.note = ''; }
+  pl.frozen = 0;
+  if (Gm.mode === 'online' && pl.me) net.send('sync', { mid: Gm.mid, t: Gm.turn, g: Array.from(ground, (v) => Math.round(v * 10)), s: Gm.players.map((q) => q.score), y: Gm.players.map((q) => Math.round(q.y * 10)), x: Gm.players.map((q) => Math.round(q.x * 10)), fz: Gm.players.map((q) => q.frozen ? 1 : 0) });
   if (Gm.pendingSync && Gm.pendingSync.t === Gm.turn) applySync(Gm.pendingSync);
   Gm.turn++;
   if (Gm.players.every((q) => q.shots >= SHOTS)) return gameOver();
   Gm.phase = 'aim'; Gm.timer = 45; Gm.idle = 0; setWind(); ui();
+  if (cur().frozen) setTimeout(() => say(cur().me ? '❄️ Тебе заморозили: ствол і гусениці примерзли' : `❄️ ${cur().name} заморожений`), 1200);
   if (cur().bot) setTimeout(botTurn, 1100);
 }
 function applySync(m) {
   for (let x = 0; x < WW; x++) ground[x] = m.g[x] / 10;
-  Gm.players.forEach((q, i) => { q.score = m.s[i]; q.y = m.y[i] / 10; });
+  Gm.players.forEach((q, i) => { q.score = m.s[i]; q.y = m.y[i] / 10; if (m.x) q.x = m.x[i] / 10; if (m.fz) q.frozen = m.fz[i]; });
   terrainDirty = true; Gm.pendingSync = null; ui();
 }
 
@@ -338,14 +414,16 @@ function botTurn() {
   if (!Gm || Gm.phase !== 'aim' || !cur().bot) return;
   const b = cur(), t = other(b);
   let best = null, bd = 1e9;
-  for (let a = 95; a <= 170; a += 3) for (let p = 25; p <= 100; p += 3) {
+  const aLo = b.frozen ? b.a : 95, aHi = b.frozen ? b.a : 170;
+  for (let a = aLo; a <= aHi; a += 3) for (let p = 25; p <= 100; p += 3) {
     const lx = simLand(a, p, b.x, b.y, t.x), d = Math.abs(lx - t.x);
     if (d < bd) { bd = d; best = [a, p]; }
   }
   const skill = Math.min(.9, .2 + b.shots * .09);
-  const a = Math.round(best[0] + (Math.random() - .5) * 10 * (1 - skill)), p = Math.round(best[1] + (Math.random() - .5) * 14 * (1 - skill));
-  const opts = WEAPONS.filter((w) => b.ammo[w.id] > 0 && w.id !== 'dirt');
-  const wid = Math.random() < .55 ? 'shell' : rnd(opts).id;
+  const a = b.frozen ? b.a : Math.round(best[0] + (Math.random() - .5) * 10 * (1 - skill)), p = Math.round(best[1] + (Math.random() - .5) * 14 * (1 - skill));
+  const opts = WEAPONS.filter((w) => b.ammo[w.id] > 0 && !w.hidden && !['dirt', 'wall', 'teleport', 'sniper', 'shell'].includes(w.id));
+  const left = SHOTS - b.shots;
+  const wid = opts.length && (Math.random() < .6 || opts.length >= left) ? rnd(opts).id : 'shell';
   b.w = WEAPONS.findIndex((w) => w.id === wid);
   // крутить стволом для краси
   const a0 = b.a, p0 = b.p; let k = 0;
@@ -422,6 +500,7 @@ function aimChanged() {
 }
 function nudge(k, dv) {
   if (!canAct()) return; const p = cur();
+  if (k === 'a' && p.frozen) { say('❄️ Ствол примерз!'); return; }
   if (k === 'a') p.a = Math.max(0, Math.min(180, p.a + dv)); else p.p = Math.max(5, Math.min(100, p.p + dv));
   SFX.click(); aimChanged();
 }
@@ -435,12 +514,20 @@ hold($('aUp'), () => nudge('a', 1)); hold($('aDn'), () => nudge('a', -1));
 hold($('pUp'), () => nudge('p', 1)); hold($('pDn'), () => nudge('p', -1));
 function cycleW(dv) {
   if (!canAct()) return; const p = cur();
-  for (let k = 1; k <= WEAPONS.length; k++) { const i = (p.w + dv * k + WEAPONS.length * 3) % WEAPONS.length; if (p.ammo[WEAPONS[i].id] > 0) { p.w = i; break; } }
+  for (let k = 1; k <= WEAPONS.length; k++) { const i = (p.w + dv * k + WEAPONS.length * 3) % WEAPONS.length; if (!WEAPONS[i].hidden && p.ammo[WEAPONS[i].id] > 0) { p.w = i; break; } }
   SFX.click(); aimChanged();
 }
+function openArsenal() {
+  if (!Gm) return; const p = me() || cur(), act = canAct() && cur() === p;
+  const list = WEAPONS.filter((w) => !w.hidden && p.ammo[w.id] !== undefined);
+  $('arsList').innerHTML = list.map((w) => { const n = p.ammo[w.id]; const i = WEAPONS.indexOf(w); return `<button data-i="${i}" class="${i === p.w ? 'sel' : ''} ${n > 0 ? '' : 'used'}"><span class="n">${n >= 99 ? '∞' : n > 0 ? '×' + n : '✓'}</span>${w.e} ${w.name}<small>${w.d}</small></button>`; }).join('');
+  $('arsList').querySelectorAll('button').forEach((b) => b.onclick = () => { const i = +b.dataset.i; if (act && p.ammo[WEAPONS[i].id] > 0) { p.w = i; SFX.click(); aimChanged(); } $('arsenal').classList.remove('on'); });
+  $('arsenal').classList.add('on');
+}
+$('weap').onclick = openArsenal; $('arsClose').onclick = () => $('arsenal').classList.remove('on');
 $('wPrev').onclick = () => cycleW(-1); $('wNext').onclick = () => cycleW(1);
 function doMove(dir, remote) {
-  const p = cur(); if (p.moves <= 0) return;
+  const p = cur(); if (p.moves <= 0 || p.frozen) return;
   if (!remote && Gm.mode === 'online') net.send('mv', { mid: Gm.mid, t: Gm.turn, dir });
   p.moves--; Gm.phase = 'move';
   const target = Math.max(20, Math.min(WW - 20, p.x + dir * 30));
@@ -477,7 +564,7 @@ function aimFrom(e) {
   if (!canAct()) return;
   const w = toWorld(e), p = cur();
   const dx = w.x - p.x, dy = (p.y - 13) - w.y;
-  p.a = Math.round(Math.max(0, Math.min(180, Math.atan2(Math.max(0, dy), dx) * 180 / Math.PI)));
+  if (!p.frozen) p.a = Math.round(Math.max(0, Math.min(180, Math.atan2(Math.max(0, dy), dx) * 180 / Math.PI)));
   p.p = Math.round(Math.max(5, Math.min(100, Math.hypot(dx, dy) / 2.2)));
   aimChanged();
 }
@@ -507,11 +594,13 @@ function ui() {
   $('wind').textContent = Gm.wind === 0 ? 'штиль' : `вітер ${Gm.wind < 0 ? '←' : ''} ${Math.abs(Gm.wind)} ${Gm.wind > 0 ? '→' : ''}`;
   $('shots').textContent = `постріл ${Math.min(SHOTS, Math.floor(Gm.turn / 2) + 1)} з ${SHOTS}`;
   const show = me() || c0, w = WEAPONS[c0.w];
-  $('weap').innerHTML = `${w.e} ${w.name} <span style="color:#a49dd0">${c0.ammo[w.id] >= 99 ? '∞' : '×' + c0.ammo[w.id]}</span>`;
+  $('weap').innerHTML = `${w.e} ${w.name} <span style="color:#a49dd0">${c0.ammo[w.id] >= 99 ? '∞' : '×' + c0.ammo[w.id]}</span><small style="display:block;font:500 9.5px 'JetBrains Mono',monospace;color:#a49dd0;letter-spacing:0;text-transform:none;margin-top:2px">${w.d}</small>`;
   $('ang').textContent = c0.a + '°'; $('pow').textContent = c0.p; $('moves').textContent = c0.moves;
   const act = canAct();
   for (const id of ['aUp', 'aDn', 'pUp', 'pDn', 'wPrev', 'wNext']) $(id).disabled = !act;
-  $('mL').disabled = $('mR').disabled = !act || c0.moves <= 0;
+  if (c0.frozen) $('aUp').disabled = $('aDn').disabled = true;
+  $('ang').textContent = (c0.frozen ? '❄️' : '') + c0.a + '°';
+  $('mL').disabled = $('mR').disabled = !act || c0.moves <= 0 || !!c0.frozen;
   $('fire').disabled = !act;
   $('fire').textContent = act ? 'ВОГОНЬ' : Gm.phase === 'aim' ? (c0.bot ? 'Дуденко…' : 'Хід суперника') : '…';
 }
@@ -572,6 +661,7 @@ function drawTank(pl) {
   ctx.fillStyle = '#222'; ctx.beginPath(); ctx.roundRect(-11, -3, 22, 4, 2); ctx.fill();
   ctx.fillStyle = '#555'; for (let k = -8; k <= 8; k += 4) { ctx.beginPath(); ctx.arc(k, -1, 1.3, 0, 7); ctx.fill(); }
   ctx.restore();
+  if (pl.frozen) { ctx.fillStyle = 'rgba(180,230,255,.45)'; ctx.strokeStyle = 'rgba(220,245,255,.9)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x - 19, y - 30, 38, 32, 5); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(x - 14, y - 26, 3, 14); }
   ctx.font = '700 10px Unbounded, sans-serif'; ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText(pl.name, x + .7, y - 29.3); ctx.fillStyle = col; ctx.fillText(pl.name, x, y - 30);
   if (Gm.phase === 'aim' && cur() === pl) { ctx.fillStyle = col; ctx.beginPath(); const b = Math.sin(performance.now() / 200) * 2; ctx.moveTo(x - 5, y - 46 + b); ctx.lineTo(x + 5, y - 46 + b); ctx.lineTo(x, y - 40 + b); ctx.fill(); }
@@ -629,12 +719,13 @@ function draw(now, dt) {
   anim.trail = anim.trail.filter((t) => t.t > 0).slice(-400);
   for (const pr of Gm.projs) {
     ctx.shadowColor = '#ffb347'; ctx.shadowBlur = 10;
-    ctx.fillStyle = pr.w === 'hail' || pr.w === 'roller' ? '#ff4d4d' : pr.w === 'dirt' ? '#c89a5b' : pr.w === 'holder' ? '#ffffff' : '#ffd34d';
+    ctx.fillStyle = ({ hail: '#ff4d4d', roller: '#ff4d4d', dirt: '#c89a5b', wall: '#aab', holder: '#ffffff', freeze: '#bfe8ff', homing: '#ff6fb5', sniper: '#ffffff', ember: '#ff7a2e', volcano: '#ff5a1f', spark: rnd(['#ff6fb5', '#7CFC9A', '#7cc4ff']), salute: '#ff6fb5', teleport: '#7cc4ff', digger: '#c89a5b', push: '#8a5530', bouncer: '#fff' })[pr.w] || '#ffd34d';
     ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.w === 'holder' ? 4.5 : pr.w === 'big' ? 3.5 : 2.6, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
   }
   for (const b of anim.booms) {
     const k = 1 - b.t;
-    if (b.dirt) { ctx.fillStyle = `rgba(200,154,91,${b.t * .6})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.r * (.4 + k), 0, 7); ctx.fill(); }
+    if (b.ice) { ctx.fillStyle = `rgba(191,232,255,${b.t * .55})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.r * (.5 + k * .8), 0, 7); ctx.fill(); ctx.strokeStyle = `rgba(255,255,255,${b.t})`; ctx.lineWidth = 2; ctx.stroke(); }
+    else if (b.dirt) { ctx.fillStyle = `rgba(200,154,91,${b.t * .6})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.r * (.4 + k), 0, 7); ctx.fill(); }
     else {
       const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r * (.5 + k * .7));
       g.addColorStop(0, `rgba(255,255,220,${b.t})`); g.addColorStop(.4, `rgba(255,150,40,${b.t})`); g.addColorStop(.8, `rgba(80,150,255,${b.t * .6})`); g.addColorStop(1, 'rgba(80,150,255,0)');
