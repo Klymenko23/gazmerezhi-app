@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Кишенькова артилерія ВБГО</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="../rating.js"></script>
+<script src="../net.js"></script>
+<style>
+:root{--bg:#0d0b1f;--panel:#17142e;--line:#2e2856;--text:#f0edff;--muted:#a49dd0;--gold:#f2c230;--gold-d:#a8820f;--orange:#ff7a2e;--green:#5fd38d;--red:#ff5a4e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Unbounded,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+#wrap{position:fixed;inset:0;display:flex;flex-direction:column}
+#field{flex:1;position:relative;min-height:0}
+canvas{position:absolute;display:block}
+.top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:8px 10px;pointer-events:none;z-index:2}
+.pl{font:800 11px Unbounded,sans-serif;line-height:1.25;max-width:42%}
+.pl b{display:block;font:900 22px 'JetBrains Mono',monospace}
+.pl.r{text-align:right}
+.pl.on{text-shadow:0 0 12px currentColor}
+.mid{text-align:center;font:700 10px/1.4 'JetBrains Mono',monospace;color:var(--muted)}
+.mid .w{font-size:13px;color:var(--text)}
+.mid .tm{color:var(--gold);font-size:12px}
+.panel{background:linear-gradient(#1d1940,#141128);border-top:2px solid #3a3270;padding:8px 10px calc(10px + env(safe-area-inset-bottom));display:grid;gap:8px}
+.row{display:flex;gap:8px;align-items:stretch}
+.ctl{flex:1;background:#0f0c22;border:1px solid var(--line);border-radius:12px;display:flex;align-items:center;justify-content:space-between;min-height:46px}
+.ctl .v{text-align:center;font:800 15px 'JetBrains Mono',monospace;line-height:1.1}
+.ctl .v small{display:block;font:600 8.5px 'JetBrains Mono',monospace;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.ctl button{width:44px;align-self:stretch;background:none;border:0;color:var(--gold);font:900 20px Unbounded,sans-serif}
+.ctl button:active{background:rgba(242,194,48,.15)}
+.ctl button:disabled{color:#4a4470}
+.weap .v{font-size:13px;flex:1}
+.fire{flex:1.1;border:0;border-radius:12px;background:linear-gradient(#ff8a3d,#e0531c);color:#fff;font:900 17px Unbounded,sans-serif;box-shadow:0 4px 0 #8f2f0a;letter-spacing:.04em}
+.fire:active{transform:translateY(3px);box-shadow:0 1px 0 #8f2f0a}
+.fire:disabled{background:#3a3560;box-shadow:0 4px 0 #24203f;color:#8a84b8}
+.overlay{position:fixed;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;padding:22px 18px;text-align:center;background:radial-gradient(circle at 50% 25%,rgba(255,122,46,.2),transparent 60%),rgba(10,8,24,.95)}
+.overlay.on{display:flex}
+.kicker{font:600 10.5px 'JetBrains Mono',monospace;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:900}
+h1 span{color:var(--orange)}
+h2{font-size:24px;margin:0 0 8px}
+.rules{font:12px/1.6 'JetBrains Mono',monospace;color:var(--muted);background:var(--panel);border-radius:14px;padding:12px 14px;margin:12px 0;text-align:left;max-width:420px;width:100%}
+.rules b{color:var(--text)}
+.go{width:100%;max-width:420px;background:var(--gold);color:#1c1530;border:0;border-radius:14px;padding:15px;font:800 15px Unbounded,sans-serif;box-shadow:0 5px 0 var(--gold-d);margin-top:8px}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--gold-d)}
+.go.ghost{background:transparent;color:var(--text);border:1px solid var(--line);box-shadow:none}
+.lobby{width:100%;max-width:420px;background:var(--panel);border-radius:14px;padding:10px 12px;margin-top:12px;text-align:left}
+.lobby h3{margin:0 0 6px;font:800 12px Unbounded,sans-serif;color:var(--green)}
+.lobby .p{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px dashed var(--line);font:700 13px 'JetBrains Mono',monospace}
+.lobby .p:first-of-type{border-top:0}
+.lobby .p button{background:var(--orange);color:#fff;border:0;border-radius:10px;padding:8px 12px;font:800 11px Unbounded,sans-serif}
+.lobby .p .busy{color:var(--muted);font-size:11px}
+.lobby .empty{font:12px/1.5 'JetBrains Mono',monospace;color:var(--muted)}
+.toast{position:fixed;left:12px;right:12px;top:12px;z-index:9;background:#241e4a;border:2px solid var(--orange);border-radius:16px;padding:12px;display:none;text-align:center;font:700 14px/1.4 'JetBrains Mono',monospace;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.toast.on{display:block}
+.toast .btns{display:flex;gap:8px;margin-top:10px}
+.toast button{flex:1;border:0;border-radius:10px;padding:11px;font:800 13px Unbounded,sans-serif}
+.stats{background:var(--panel);border-radius:14px;padding:10px 16px;margin:10px 0;font:13px/2 'JetBrains Mono',monospace;width:100%;max-width:420px}
+.stats div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line)}
+.stats div:last-child{border:0}
+.stats b{color:var(--gold)}
+.quit{position:absolute;right:8px;bottom:8px;z-index:3;background:rgba(15,12,34,.7);border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:6px 9px;font:700 10px 'JetBrains Mono',monospace}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="field">
+    <canvas id="c"></canvas>
+    <div class="top">
+      <div class="pl" id="p0"><span id="n0"></span><b id="s0">0</b></div>
+      <div class="mid"><div class="w" id="wind">вітер 0</div><div id="shots"></div><div class="tm" id="timer"></div></div>
+      <div class="pl r" id="p1"><span id="n1"></span><b id="s1">0</b></div>
+    </div>
+    <button class="quit" id="quit">вийти</button>
+  </div>
+  <div class="panel">
+    <div class="row">
+      <div class="ctl weap"><button id="wPrev">‹</button><div class="v" id="weap"></div><button id="wNext">›</button></div>
+    </div>
+    <div class="row">
+      <div class="ctl"><button id="aDn">−</button><div class="v"><small>кут</small><span id="ang">45°</span></div><button id="aUp">+</button></div>
+      <div class="ctl"><button id="pDn">−</button><div class="v"><small>сила</small><span id="pow">60</span></div><button id="pUp">+</button></div>
+    </div>
+    <div class="row">
+      <div class="ctl" style="flex:.9"><button id="mL">◀</button><div class="v"><small>хід</small><span id="moves">4</span></div><button id="mR">▶</button></div>
+      <button class="fire" id="fire">ВОГОНЬ</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay on" id="start">
+  <div class="kicker">Газмережі · Чернігів · ВБГО</div>
+  <h1>Кишенькова<br><span>артилерія</span></h1>
+  <div class="rules">
+    Танки стоять на пагорбах і стріляють по черзі. Виставляєш <b>кут і силу</b>, дивишся на <b>вітер</b> і бахаєш.<br>
+    Можна просто <b>тягнути пальцем по полю</b>: куди тягнеш, туди і ствол, далі від танка значить сильніше.<br>
+    У кожного <b>8 пострілів</b>. Очки дають за шкоду суперникові. Влучив у себе: очки йдуть суперникові 😅
+  </div>
+  <button class="go" id="vsBot">Грати з Дуденком 🤖</button>
+  <div class="lobby" id="lobby"><h3>Онлайн у службі</h3><div class="empty">Підключаюсь…</div></div>
+  <div id="topStart" style="width:100%;max-width:420px"></div>
+</div>
+
+<div class="overlay" id="over">
+  <div class="kicker">Кінець бою</div>
+  <h2 id="overT"></h2>
+  <div class="stats" id="overS"></div>
+  <button class="go" id="again">Ще раз</button>
+  <button class="go ghost" id="toMenu">У меню</button>
+  <div id="topEnd" style="width:100%;max-width:420px;margin-top:10px"></div>
+</div>
+
+<div class="toast" id="toast"><div id="toastT"></div><div class="btns" id="toastB"></div></div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { try { tg.ready(); tg.expand(); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} }
+const haptic = (t) => { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(t); } catch (e) {} };
+const $ = (id) => document.getElementById(id);
+const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+let ac = null;
+function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ac && ac.state === 'suspended') ac.resume(); return ac; }
+function tone(f1, f2, dur, type = 'sine', vol = .07, delay = 0) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(f2, 1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .02);
+}
+const SFX = {
+  shot: () => { tone(180, 50, .25, 'square', .08); tone(900, 200, .15, 'sawtooth', .03); },
+  boom: (r) => { tone(140 - Math.min(80, r), 25, .5 + r / 80, 'sawtooth', .13); tone(70, 20, .7, 'square', .07, .05); },
+  click: () => tone(1200, 1100, .03, 'square', .02),
+  win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, f, .15, 'triangle', .1, i * .1)),
+  lose: () => [392, 330, 262].forEach((f, i) => tone(f, f * .97, .2, 'triangle', .09, i * .15)),
+};
+
+// ---------- світ ----------
+const WW = 460, WH = 560, G = .12, WINDK = .0016, SHOTS = 8, MOVES = 4;
+const WEAPONS = [
+  { id: 'shell', name: 'Балон', e: '🧨', r: 22, dmg: 30, n: 99 },
+  { id: 'big', name: 'Великий балон', e: '🛢️', r: 36, dmg: 45, n: 3 },
+  { id: 'triple', name: 'Трійка балонів', e: '🎯', r: 18, dmg: 22, n: 3 },
+  { id: 'hail', name: 'Злива доган', e: '📕', r: 14, dmg: 14, n: 2 },
+  { id: 'roller', name: 'Котюча догана', e: '🎳', r: 26, dmg: 36, n: 2 },
+  { id: 'dirt', name: 'Самоскид піску', e: '🏔️', r: 42, dmg: 0, n: 2 },
+  { id: 'holder', name: 'Газгольдер', e: '💣', r: 70, dmg: 70, n: 1 },
+];
+const WMAP = Object.fromEntries(WEAPONS.map((w) => [w.id, w]));
+
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+let ground = new Float32Array(WW);
+let terrainDirty = true;
+function genTerrain(seed) {
+  const r = mulberry(seed);
+  const waves = [0, 1, 2, 3].map((i) => ({ a: (r() * 50 + 20) / (i + 1), f: (r() * 2 + 1) * (i + 1) * Math.PI / WW, p: r() * 7 }));
+  const base = WH - 170 + r() * 40;
+  for (let x = 0; x < WW; x++) {
+    let y = base; for (const w of waves) y += Math.sin(x * w.f + w.p) * w.a;
+    ground[x] = Math.max(WH * .4, Math.min(WH - 40, y));
+  }
+  // бугор посередині, щоб не стріляти по прямій
+  const mx = WW / 2 + (r() - .5) * 60, mh = 70 + r() * 90;
+  for (let x = 0; x < WW; x++) ground[x] = Math.max(WH * .3, ground[x] - mh * Math.exp(-(((x - mx) / 70) ** 2)));
+  for (const px of [55, WW - 55]) { const h = ground[px]; for (let x = px - 14; x <= px + 14; x++) ground[x] = h; }
+  terrainDirty = true;
+}
+const gAt = (x) => ground[Math.max(0, Math.min(WW - 1, Math.round(x)))];
+
+function crater(cx, cy, r) {
+  for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(WW - 1, Math.ceil(cx + r)); x++) {
+    const s = Math.sqrt(Math.max(0, r * r - (x - cx) ** 2)), top = cy - s, bot = cy + s;
+    if (bot <= ground[x]) continue;
+    ground[x] = Math.min(WH - 4, ground[x] + (bot - Math.max(top, ground[x])));
+  }
+  terrainDirty = true;
+}
+function mound(cx, cy, r) {
+  for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(WW - 1, Math.ceil(cx + r)); x++) {
+    const s = Math.sqrt(Math.max(0, r * r - (x - cx) ** 2));
+    ground[x] = Math.max(30, ground[x] - s * 1.1);
+  }
+  terrainDirty = true;
+}
+
+// ---------- стан гри ----------
+let net = null, Gm = null;
+const anim = { parts: [], booms: [], floats: [], trail: [] };
+
+function newGame(opts) {
+  genTerrain(opts.seed);
+  const mk = (i, info) => ({
+    i, id: info.id, name: info.name, me: !!info.me, bot: !!info.bot,
+    x: i ? WW - 55 : 55, y: 0, a: i ? 135 : 45, p: 60, score: 0, moves: MOVES, shots: 0, w: 0,
+    ammo: Object.fromEntries(WEAPONS.map((w) => [w.id, w.n])), col: i ? ['#ff7a2e', '#9c3f0e'] : ['#f2c230', '#9a7a12'],
+  });
+  Gm = { mode: opts.mode, mid: opts.mid, seed: opts.seed, opp: opts.opp, turn: 0, phase: 'aim', projs: [], players: [mk(0, opts.p0), mk(1, opts.p1)], timer: 45, pending: [], said: '' };
+  for (const pl of Gm.players) pl.y = gAt(pl.x);
+  setWind();
+  anim.parts = []; anim.booms = []; anim.floats = []; anim.trail = [];
+  $('start').classList.remove('on'); $('over').classList.remove('on');
+  resize(); ui();
+  say(Gm.players[0].me ? 'Твій постріл першим!' : `Першим стріляє ${Gm.players[0].name}`);
+  if (cur().bot) setTimeout(botTurn, 1300);
+}
+const cur = () => Gm.players[Gm.turn % 2];
+const other = (pl) => Gm.players[1 - pl.i];
+function setWind() { const r = mulberry(Gm.seed + Gm.turn * 7919 + 13); Gm.wind = Math.round((r() * 2 - 1) * 10); }
+function canAct() { return Gm && Gm.phase === 'aim' && cur().me; }
+
+// ---------- постріл (однаково на всіх пристроях) ----------
+function fire(a, p, wid) {
+  const pl = cur(), w = WMAP[wid];
+  pl.a = a; pl.p = p; pl.shots++;
+  if (w.n < 99) pl.ammo[wid]--;
+  if (pl.ammo[pl.w ? WEAPONS[pl.w].id : 'shell'] <= 0) pl.w = 0;
+  const rad = a * Math.PI / 180, v = p * .11;
+  const bx = pl.x + Math.cos(rad) * 19, by = pl.y - 13 - Math.sin(rad) * 19;
+  const spread = wid === 'triple' ? [-4, 0, 4] : [0];
+  Gm.projs = spread.map((d) => { const rr = (a + d) * Math.PI / 180; return { x: bx, y: by, vx: Math.cos(rr) * v, vy: -Math.sin(rr) * v, w: wid, owner: pl.i, mode: 'fly', t: 0 }; });
+  Gm.phase = 'fly'; Gm.stepAcc = 0; anim.trail = [];
+  SFX.shot(); haptic('medium');
+  for (let k = 0; k < 10; k++) anim.parts.push({ x: bx, y: by, vx: Math.cos(rad) * (1 + Math.random() * 2) + (Math.random() - .5), vy: -Math.sin(rad) * (1 + Math.random() * 2) + (Math.random() - .5), t: 1, c: '#ccc', s: 3 });
+  ui();
+}
+
+function explode(x, y, w, owner) {
+  const W0 = WMAP[w];
+  if (w === 'dirt') { mound(x, y, W0.r); anim.booms.push({ x, y, r: W0.r, t: 1, dirt: true }); tone(90, 60, .4, 'triangle', .1); return; }
+  const r = W0.r;
+  for (const pl of Gm.players) {
+    const d = Math.hypot(pl.x - x, pl.y - 8 - y);
+    if (d < r + 10) {
+      const dmg = Math.max(1, Math.round(W0.dmg * Math.min(1, 1.15 - d / (r + 10))));
+      const to = pl.i === owner ? other(Gm.players[owner]) : Gm.players[owner];
+      to.score += dmg;
+      anim.floats.push({ x: pl.x, y: pl.y - 30, t: 1.6, txt: (pl.i === owner ? 'сам собі −' : '+') + dmg, c: pl.i === owner ? '#ff5a4e' : '#ffd34d' });
+      pl.hurt = 1;
+      if (pl.i !== owner) Gm.hit = (Gm.hit || 0) + dmg; else Gm.self = true;
+    }
+  }
+  crater(x, y, r);
+  anim.booms.push({ x, y, r, t: 1 });
+  for (let k = 0; k < r * .8; k++) { const a = Math.random() * 7, s = Math.random() * r / 9 + 1; anim.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1.5, t: 1, c: rnd(['#ffb347', '#ff5a1f', '#ffd34d', '#7cc4ff', '#6b4b2a']), s: 2 + Math.random() * 3 }); }
+  SFX.boom(r); haptic(r > 30 ? 'heavy' : 'medium');
+  Gm.shake = Math.min(14, r / 4);
+}
+
+function hitTank(x, y, owner, t) {
+  for (const pl of Gm.players) { if (pl.i === owner && t < 15) continue; if (Math.hypot(pl.x - x, pl.y - 8 - y) < 14) return true; }
+  return false;
+}
+
+function simStep() {
+  const out = [];
+  for (const pr of Gm.projs) {
+    pr.t++;
+    if (pr.mode === 'roll') {
+      const xi = Math.round(pr.x), l = gAt(xi - 2), r = gAt(xi + 2);
+      if (!pr.dir) pr.dir = r > l ? 1 : -1;
+      const nx = pr.x + pr.dir * 1.6, ny = gAt(nx);
+      if (ny < pr.y - 3 || pr.t > 260 || nx < 1 || nx > WW - 2 || hitTank(nx, ny - 4, pr.owner, 99)) { explode(pr.x, pr.y - 4, pr.w, pr.owner); continue; }
+      pr.x = nx; pr.y = ny; out.push(pr); continue;
+    }
+    pr.vy += G; pr.vx += Gm.wind * WINDK; pr.x += pr.vx; pr.y += pr.vy;
+    if (pr.w === 'hail' && !pr.split && pr.vy > 0) {
+      for (let k = -2; k <= 3; k++) out.push({ x: pr.x, y: pr.y, vx: pr.vx + k * .55, vy: pr.vy, w: 'hail', owner: pr.owner, mode: 'fly', t: pr.t, split: true });
+      continue;
+    }
+    if (pr.x < -5 || pr.x > WW + 5 || pr.y > WH + 20) continue;
+    if (hitTank(pr.x, pr.y, pr.owner, pr.t)) { explode(pr.x, pr.y, pr.w, pr.owner); continue; }
+    if (pr.y >= gAt(pr.x)) {
+      if (pr.w === 'roller') { pr.mode = 'roll'; pr.y = gAt(pr.x); out.push(pr); continue; }
+      explode(pr.x, Math.min(pr.y, gAt(pr.x) + 2), pr.w, pr.owner); continue;
+    }
+    out.push(pr);
+  }
+  Gm.projs = out;
+}
+
+function settleTanks() {
+  let moving = false;
+  for (const pl of Gm.players) {
+    let gy = WH; for (let x = pl.x - 8; x <= pl.x + 8; x++) gy = Math.min(gy, gAt(x));
+    if (pl.y < gy - .5) { pl.y = Math.min(gy, pl.y + 2.5); moving = true; } else pl.y = gy;
+  }
+  return moving;
+}
+
+function endTurn() {
+  const pl = cur(), op = other(pl);
+  if (Gm.hit) say(pl.bot ? rnd([`Дуденко влучив на ${Gm.hit}! 😈`, 'Дуденко радіє як дитина']) : op.bot ? rnd([`Дуденко: Ай! Дзвоню жінці! (−${Gm.hit})`, `Дуденко пише пояснювальну (−${Gm.hit})`, `Прямо в бочину! +${Gm.hit}`]) : `+${Gm.hit} для ${pl.name}!`);
+  else if (Gm.self) say(rnd(['Сам у себе 🤦', 'Самострел, пиши пояснювальну']));
+  else say(rnd(['Мимо 💨', 'Повз, як премія', 'Майже!', 'Вітер підвів']));
+  Gm.hit = 0; Gm.self = false;
+  if (Gm.mode === 'online' && pl.me) net.send('sync', { mid: Gm.mid, t: Gm.turn, g: Array.from(ground, (v) => Math.round(v * 10)), s: Gm.players.map((q) => q.score), y: Gm.players.map((q) => Math.round(q.y * 10)) });
+  if (Gm.pendingSync && Gm.pendingSync.t === Gm.turn) applySync(Gm.pendingSync);
+  Gm.turn++;
+  if (Gm.players.every((q) => q.shots >= SHOTS)) return gameOver();
+  Gm.phase = 'aim'; Gm.timer = 45; Gm.idle = 0; setWind(); ui();
+  if (cur().bot) setTimeout(botTurn, 1100);
+}
+function applySync(m) {
+  for (let x = 0; x < WW; x++) ground[x] = m.g[x] / 10;
+  Gm.players.forEach((q, i) => { q.score = m.s[i]; q.y = m.y[i] / 10; });
+  terrainDirty = true; Gm.pendingSync = null; ui();
+}
+
+function gameOver(reason) {
+  Gm.phase = 'over';
+  const me = Gm.players.find((q) => q.me), op = other(me);
+  const win = reason === 'fled' || me.score > op.score, draw = !reason && me.score === op.score;
+  $('overT').textContent = reason === 'fled' ? `${op.name} втік з поля бою 🏃 Перемога!` : draw ? 'Нічия 🤝' : win ? 'Перемога! 🏆' : `Переміг ${op.name}`;
+  $('overS').innerHTML = `<div>${esc(me.name)} <b>${me.score}</b></div><div>${esc(op.name)} <b>${op.score}</b></div><div style="justify-content:center;color:#a49dd0">${win ? rnd(['Премія твоя 💰', 'Дуденко ридає в підсобці', 'Начальство задоволене']) : draw ? 'Обидва пишете пояснювальну' : rnd(['Пиши пояснювальну 📝', 'Догана в особову справу 📕', 'Наступного разу'])}</div>`;
+  win && !draw ? SFX.win() : SFX.lose();
+  setTimeout(() => $('over').classList.add('on'), 900);
+  Rating.submit('artillery', me.score).then((r) => Rating.render($('topEnd'), r));
+}
+
+// ---------- бот Дуденко ----------
+function simLand(a, p, x0, y0, tx) {
+  const rad = a * Math.PI / 180; let x = x0 + Math.cos(rad) * 19, y = y0 - 13 - Math.sin(rad) * 19, vx = Math.cos(rad) * p * .11, vy = -Math.sin(rad) * p * .11;
+  for (let t = 0; t < 900; t++) { vy += G; vx += Gm.wind * WINDK; x += vx; y += vy; if (x < 0 || x > WW) return 1e4; if (y >= gAt(x)) return x; }
+  return 1e4;
+}
+function botTurn() {
+  if (!Gm || Gm.phase !== 'aim' || !cur().bot) return;
+  const b = cur(), t = other(b);
+  let best = null, bd = 1e9;
+  for (let a = 95; a <= 170; a += 3) for (let p = 25; p <= 100; p += 3) {
+    const lx = simLand(a, p, b.x, b.y, t.x), d = Math.abs(lx - t.x);
+    if (d < bd) { bd = d; best = [a, p]; }
+  }
+  const skill = Math.min(.9, .2 + b.shots * .09);
+  const a = Math.round(best[0] + (Math.random() - .5) * 10 * (1 - skill)), p = Math.round(best[1] + (Math.random() - .5) * 14 * (1 - skill));
+  const opts = WEAPONS.filter((w) => b.ammo[w.id] > 0 && w.id !== 'dirt');
+  const wid = Math.random() < .55 ? 'shell' : rnd(opts).id;
+  b.w = WEAPONS.findIndex((w) => w.id === wid);
+  // крутить стволом для краси
+  const a0 = b.a, p0 = b.p; let k = 0;
+  const iv = setInterval(() => { k++; b.a = Math.round(a0 + (a - a0) * k / 20); b.p = Math.round(p0 + (p - p0) * k / 20); ui(); if (k >= 20) { clearInterval(iv); fire(a, p, wid); } }, 45);
+  if (Math.random() < .5) say(rnd(['Дуденко цілиться… 🧐', 'Дуденко: зараз буде боляче', 'Дуденко дзвонить жінці порадитись']));
+}
+
+// ---------- мережа ----------
+const lobby = new Map(); // id -> {name,busy,last}
+let invite = null;
+function onMsg(m) {
+  const d = m.d || {};
+  if (m.t === 'lob') { lobby.set(m.f, { name: d.n, busy: d.b, last: performance.now() }); drawLobby(); return; }
+  if (m.t === 'bye') { lobby.delete(m.f); drawLobby(); if (Gm && Gm.mode === 'online' && Gm.opp === m.f && Gm.phase !== 'over') gameOver('fled'); return; }
+  if (d.to && d.to !== net.me.id) return;
+  if (m.t === 'inv') {
+    if (Gm && Gm.phase !== 'over' && $('start').classList.contains('on') === false && $('over').classList.contains('on') === false) { net.send('dec', { to: m.f, mid: d.mid, busy: 1 }); return; }
+    invite = { from: m.f, name: d.n, mid: d.mid, seed: d.seed };
+    toast(`⚔️ ${esc(d.n)} викликає тебе на бій!`, [['Прийняти', '#5fd38d', () => accept()], ['Не зараз', '#3a3560', () => { net.send('dec', { to: invite.from, mid: invite.mid }); invite = null; }]]);
+    haptic('heavy'); tone(660, 880, .2, 'triangle', .1); return;
+  }
+  if (m.t === 'acc' && pendingInv && d.mid === pendingInv.mid) {
+    hideToast();
+    newGame({ mode: 'online', mid: d.mid, seed: pendingInv.seed, opp: m.f, p0: { id: net.me.id, name: net.me.name, me: true }, p1: { id: m.f, name: d.n } });
+    pendingInv = null; return;
+  }
+  if (m.t === 'dec' && pendingInv && d.mid === pendingInv.mid) { pendingInv = null; toast(d.busy ? 'Колега зараз у бою, спробуй пізніше' : 'Колега відмовився 🙃', [['Ок', '#3a3560', null]]); return; }
+  if (!Gm || Gm.mode !== 'online' || d.mid !== Gm.mid) return;
+  if (m.t === 'aim') { const o = Gm.players.find((q) => !q.me); if (Gm.phase === 'aim' && cur() === o) { o.a = d.a; o.p = d.p; o.w = d.w; ui(); } return; }
+  if (m.t === 'leave') { if (Gm.phase !== 'over') gameOver('fled'); return; }
+  if (m.t === 'sync') { if (Gm.phase === 'aim' && d.t === Gm.turn - 1) applySync(d); else Gm.pendingSync = d; return; }
+  Gm.pending.push(m);
+}
+let pendingInv = null;
+function challenge(id, name) {
+  pendingInv = { to: id, mid: net.me.id + ':' + Date.now(), seed: Math.floor(Math.random() * 1e9) };
+  net.send('inv', { to: id, n: net.me.name, mid: pendingInv.mid, seed: pendingInv.seed });
+  toast(`Чекаю, поки ${esc(name)} прийме виклик…`, [['Скасувати', '#3a3560', () => { pendingInv = null; }]]);
+}
+function accept() {
+  const iv = invite; invite = null;
+  net.send('acc', { to: iv.from, mid: iv.mid, n: net.me.name });
+  newGame({ mode: 'online', mid: iv.mid, seed: iv.seed, opp: iv.from, p0: { id: iv.from, name: iv.name }, p1: { id: net.me.id, name: net.me.name, me: true } });
+}
+function processPending() {
+  if (!Gm || Gm.mode !== 'online' || Gm.phase !== 'aim' || cur().me || !Gm.pending.length) return;
+  const m = Gm.pending.shift(), d = m.d;
+  if (d.t !== Gm.turn) return;
+  if (m.t === 'mv') doMove(d.dir, true);
+  if (m.t === 'fire') { const o = cur(); o.w = WEAPONS.findIndex((w) => w.id === d.w); fire(d.a, d.p, d.w); }
+}
+function drawLobby() {
+  const el = $('lobby');
+  if (!net || net.status !== 'online') { el.innerHTML = '<h3 style="color:#ffb347">Онлайн недоступний</h3><div class="empty">Немає зв\'язку з сервером. Можна грати з Дуденком.</div>'; return; }
+  const now = performance.now();
+  for (const [id, p] of lobby) if (now - p.last > 9000 || !net.peers.has(id)) lobby.delete(id);
+  const rows = [...lobby.entries()].map(([id, p]) => `<div class="p"><span>${esc(p.name)}</span>${p.busy ? '<span class="busy">у бою…</span>' : `<button data-id="${esc(id)}" data-n="${esc(p.name)}">Викликати</button>`}</div>`).join('');
+  el.innerHTML = '<h3>● Онлайн у службі</h3>' + (rows || '<div class="empty">Поки нікого. Скинь у групу, хай заходять, або грай з Дуденком.</div>');
+  el.querySelectorAll('button').forEach((b) => b.onclick = () => { audio(); challenge(b.dataset.id, b.dataset.n); });
+}
+function toast(html, btns) {
+  $('toastT').innerHTML = html; const b = $('toastB'); b.innerHTML = '';
+  for (const [t, col, fn] of btns) { const x = document.createElement('button'); x.textContent = t; x.style.background = col; x.style.color = '#fff'; x.onclick = () => { hideToast(); fn && fn(); }; b.appendChild(x); }
+  $('toast').classList.add('on');
+}
+function hideToast() { $('toast').classList.remove('on'); }
+
+// ---------- керування ----------
+function me() { return Gm && Gm.players.find((q) => q.me); }
+let aimSendT = 0;
+function aimChanged() {
+  ui();
+  if (Gm && Gm.mode === 'online' && canAct()) { const n = performance.now(); if (n - aimSendT > 180) { aimSendT = n; const p = cur(); net.send('aim', { mid: Gm.mid, a: p.a, p: p.p, w: p.w }); } }
+}
+function nudge(k, dv) {
+  if (!canAct()) return; const p = cur();
+  if (k === 'a') p.a = Math.max(0, Math.min(180, p.a + dv)); else p.p = Math.max(5, Math.min(100, p.p + dv));
+  SFX.click(); aimChanged();
+}
+function hold(el, fn) {
+  let t1, t2;
+  const stop = () => { clearTimeout(t1); clearInterval(t2); };
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); audio(); fn(); t1 = setTimeout(() => { t2 = setInterval(fn, 60); }, 350); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => el.addEventListener(ev, stop));
+}
+hold($('aUp'), () => nudge('a', 1)); hold($('aDn'), () => nudge('a', -1));
+hold($('pUp'), () => nudge('p', 1)); hold($('pDn'), () => nudge('p', -1));
+function cycleW(dv) {
+  if (!canAct()) return; const p = cur();
+  for (let k = 1; k <= WEAPONS.length; k++) { const i = (p.w + dv * k + WEAPONS.length * 3) % WEAPONS.length; if (p.ammo[WEAPONS[i].id] > 0) { p.w = i; break; } }
+  SFX.click(); aimChanged();
+}
+$('wPrev').onclick = () => cycleW(-1); $('wNext').onclick = () => cycleW(1);
+function doMove(dir, remote) {
+  const p = cur(); if (p.moves <= 0) return;
+  if (!remote && Gm.mode === 'online') net.send('mv', { mid: Gm.mid, t: Gm.turn, dir });
+  p.moves--; Gm.phase = 'move';
+  const target = Math.max(20, Math.min(WW - 20, p.x + dir * 30));
+  const iv = setInterval(() => { p.x += Math.sign(target - p.x) * 2; if (Math.abs(p.x - target) < 2) { p.x = target; clearInterval(iv); Gm.phase = 'aim'; ui(); } }, 16);
+  tone(80, 70, .5, 'sawtooth', .04); ui();
+}
+$('mL').onclick = () => { if (canAct()) doMove(-1); }; $('mR').onclick = () => { if (canAct()) doMove(1); };
+$('fire').onclick = () => {
+  if (!canAct()) return; const p = cur(), wid = WEAPONS[p.w].id;
+  if (Gm.mode === 'online') net.send('fire', { mid: Gm.mid, t: Gm.turn, a: p.a, p: p.p, w: wid });
+  fire(p.a, p.p, wid);
+};
+$('quit').onclick = () => {
+  if (!Gm) return;
+  if (Gm.mode === 'online' && Gm.phase !== 'over') net.send('leave', { mid: Gm.mid, to: Gm.opp });
+  Gm.phase = 'over'; Gm = null; $('start').classList.add('on'); drawLobby();
+};
+$('vsBot').onclick = () => { audio(); newGame({ mode: 'bot', seed: Math.floor(Math.random() * 1e9), p0: { id: 'me', name: net ? net.me.name : 'Ти', me: true }, p1: { id: 'bot', name: 'Дуденко 🤖', bot: true } }); };
+$('again').onclick = () => {
+  if (Gm && Gm.mode === 'online') { const id = Gm.opp, n = other(me()).name; $('over').classList.remove('on'); $('start').classList.add('on'); Gm = null; challenge(id, n); }
+  else $('vsBot').onclick();
+};
+$('toMenu').onclick = () => { Gm = null; $('over').classList.remove('on'); $('start').classList.add('on'); drawLobby(); };
+
+// тягни по полю, щоб цілитись
+const cv = $('c'), ctx = cv.getContext('2d');
+let view = { s: 1, ox: 0, oy: 0 };
+let drag = null;
+function toWorld(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / view.s, y: (e.clientY - r.top) / view.s }; }
+cv.addEventListener('pointerdown', (e) => { if (!canAct()) return; audio(); drag = true; aimFrom(e); });
+cv.addEventListener('pointermove', (e) => { if (drag) aimFrom(e); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => cv.addEventListener(ev, () => { drag = null; }));
+function aimFrom(e) {
+  if (!canAct()) return;
+  const w = toWorld(e), p = cur();
+  const dx = w.x - p.x, dy = (p.y - 13) - w.y;
+  p.a = Math.round(Math.max(0, Math.min(180, Math.atan2(Math.max(0, dy), dx) * 180 / Math.PI)));
+  p.p = Math.round(Math.max(5, Math.min(100, Math.hypot(dx, dy) / 2.2)));
+  aimChanged();
+}
+
+// ---------- екран ----------
+let SCR = { w: 0, h: 0, dpr: 1 };
+function resize() {
+  const f = $('field'), fw = f.clientWidth, fh = f.clientHeight;
+  const s = Math.min(fw / WW, fh / WH);
+  view.s = s; SCR.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.style.width = WW * s + 'px'; cv.style.height = WH * s + 'px';
+  cv.style.left = (fw - WW * s) / 2 + 'px'; cv.style.top = Math.max(0, fh - WH * s) + 'px';
+  cv.width = Math.round(WW * s * SCR.dpr); cv.height = Math.round(WH * s * SCR.dpr);
+  terrainDirty = true;
+}
+window.addEventListener('resize', resize);
+
+function say(t) { Gm && (Gm.said = t, Gm.sayT = 2.6); }
+
+function ui() {
+  if (!Gm) return;
+  const [a, b] = Gm.players, c0 = cur();
+  $('n0').textContent = a.name + (a.me ? ' (ти)' : ''); $('n1').textContent = b.name + (b.me ? ' (ти)' : '');
+  $('s0').textContent = a.score; $('s1').textContent = b.score;
+  $('p0').style.color = a.col[0]; $('p1').style.color = b.col[0];
+  $('p0').classList.toggle('on', c0 === a); $('p1').classList.toggle('on', c0 === b);
+  $('wind').textContent = Gm.wind === 0 ? 'штиль' : `вітер ${Gm.wind < 0 ? '←' : ''} ${Math.abs(Gm.wind)} ${Gm.wind > 0 ? '→' : ''}`;
+  $('shots').textContent = `постріл ${Math.min(SHOTS, Math.floor(Gm.turn / 2) + 1)} з ${SHOTS}`;
+  const show = me() || c0, w = WEAPONS[c0.w];
+  $('weap').innerHTML = `${w.e} ${w.name} <span style="color:#a49dd0">${c0.ammo[w.id] >= 99 ? '∞' : '×' + c0.ammo[w.id]}</span>`;
+  $('ang').textContent = c0.a + '°'; $('pow').textContent = c0.p; $('moves').textContent = c0.moves;
+  const act = canAct();
+  for (const id of ['aUp', 'aDn', 'pUp', 'pDn', 'wPrev', 'wNext']) $(id).disabled = !act;
+  $('mL').disabled = $('mR').disabled = !act || c0.moves <= 0;
+  $('fire').disabled = !act;
+  $('fire').textContent = act ? 'ВОГОНЬ' : Gm.phase === 'aim' ? (c0.bot ? 'Дуденко…' : 'Хід суперника') : '…';
+}
+
+// ---------- малювання ----------
+const terrC = document.createElement('canvas'); terrC.width = WW; terrC.height = WH;
+const tctx = terrC.getContext('2d');
+const BANDS = ['#6fd14a', '#4fae32', '#3c9128', '#2f7a20', '#3c9128', '#2c6d1d', '#245c18', '#2c6d1d', '#1f4f15'];
+function renderTerrain() {
+  const img = tctx.createImageData(WW, WH), d = img.data;
+  const rgb = BANDS.map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+  for (let x = 0; x < WW; x++) {
+    const top = Math.round(ground[x]);
+    for (let y = Math.max(0, top); y < WH; y++) {
+      const depth = y - top, band = depth < 3 ? 0 : Math.min(BANDS.length - 1, 1 + Math.floor((depth - 3) / 14));
+      const [r, g, b] = rgb[band], i = (y * WW + x) * 4, n = ((x * 13 + y * 7) % 5) * 3;
+      d[i] = r + n; d[i + 1] = g + n; d[i + 2] = b + n; d[i + 3] = 255;
+    }
+  }
+  tctx.putImageData(img, 0, 0);
+  terrainDirty = false;
+}
+// небо: Чернігів вночі
+const skyC = document.createElement('canvas'); skyC.width = WW; skyC.height = WH;
+(function sky() {
+  const s = skyC.getContext('2d');
+  const g = s.createLinearGradient(0, 0, 0, WH); g.addColorStop(0, '#07051a'); g.addColorStop(.6, '#2a1550'); g.addColorStop(1, '#4b1d5e');
+  s.fillStyle = g; s.fillRect(0, 0, WW, WH);
+  const r = mulberry(7); for (let i = 0; i < 90; i++) { s.fillStyle = `rgba(255,255,255,${.3 + r() * .6})`; s.fillRect(r() * WW, r() * WH * .7, r() < .1 ? 2 : 1, r() < .1 ? 2 : 1); }
+  s.fillStyle = '#fff6c8'; s.beginPath(); s.arc(WW - 70, 120, 18, 0, 7); s.fill(); s.fillStyle = '#150c33'; s.beginPath(); s.arc(WW - 62, 114, 16, 0, 7); s.fill();
+  // силует міста: хрущовки, собор з банями, газгольдер
+  s.fillStyle = '#1a0f33';
+  const base = WH - 150;
+  [[10, 60, 36], [52, 50, 28], [90, 74, 34], [190, 55, 30], [300, 64, 40], [345, 48, 28], [380, 72, 34], [420, 52, 34]].forEach(([x, h, w]) => s.fillRect(x, base - h, w, h + 100));
+  s.fillRect(220, base - 60, 60, 160); // собор
+  for (const [x, rr, h] of [[230, 9, 70], [250, 13, 85], [270, 9, 70]]) { s.fillRect(x - 3, base - h, 6, 12); s.beginPath(); s.arc(x, base - h + 2, rr, Math.PI, 0); s.fill(); s.fillRect(x - .7, base - h - rr - 10, 1.4, 10); s.fillRect(x - 4, base - h - rr - 6, 8, 1.4); }
+  s.beginPath(); s.ellipse(150, base - 20, 24, 40, 0, 0, 7); s.fill(); // газгольдер
+  s.fillStyle = 'rgba(255,214,120,.35)';
+  const r2 = mulberry(9); for (let i = 0; i < 60; i++) { const x = r2() * WW, y = base - r2() * 60; s.fillRect(x, y, 2, 3); }
+})();
+
+function drawTank(pl) {
+  const [col, dark] = pl.col, x = pl.x, y = pl.y;
+  ctx.save(); ctx.translate(x, y); ctx.scale(1.3, 1.3);
+  if (pl.hurt > 0) ctx.translate((Math.random() - .5) * 3 * pl.hurt, 0);
+  // ствол
+  const rad = pl.a * Math.PI / 180;
+  ctx.strokeStyle = dark; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(Math.cos(rad) * 15, -10 - Math.sin(rad) * 15); ctx.stroke();
+  ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.stroke();
+  // башта
+  ctx.fillStyle = dark; ctx.beginPath(); ctx.arc(0, -8, 6.5, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, -8, 5, Math.PI, 0); ctx.fill();
+  // корпус
+  ctx.fillStyle = dark; ctx.beginPath(); ctx.moveTo(-12, -8); ctx.lineTo(12, -8); ctx.lineTo(10, -2); ctx.lineTo(-10, -2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = col; ctx.fillRect(-11, -8, 22, 3);
+  ctx.fillStyle = '#1f5fb0'; ctx.fillRect(-11, -5, 22, 1.4);
+  ctx.fillStyle = '#222'; ctx.beginPath(); ctx.roundRect(-11, -3, 22, 4, 2); ctx.fill();
+  ctx.fillStyle = '#555'; for (let k = -8; k <= 8; k += 4) { ctx.beginPath(); ctx.arc(k, -1, 1.3, 0, 7); ctx.fill(); }
+  ctx.restore();
+  ctx.font = '700 10px Unbounded, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText(pl.name, x + .7, y - 29.3); ctx.fillStyle = col; ctx.fillText(pl.name, x, y - 30);
+  if (Gm.phase === 'aim' && cur() === pl) { ctx.fillStyle = col; ctx.beginPath(); const b = Math.sin(performance.now() / 200) * 2; ctx.moveTo(x - 5, y - 46 + b); ctx.lineTo(x + 5, y - 46 + b); ctx.lineTo(x, y - 40 + b); ctx.fill(); }
+}
+
+let lastT = performance.now();
+function frame(now) {
+  const dt = Math.min(3, (now - lastT) / 16.67); lastT = now;
+  if (Gm) {
+    if (Gm.phase === 'fly') {
+      Gm.stepAcc += dt * 1.6;
+      while (Gm.stepAcc >= 1 && Gm.phase === 'fly') {
+        Gm.stepAcc -= 1; simStep();
+        for (const pr of Gm.projs) anim.trail.push({ x: pr.x, y: pr.y, t: 1 });
+        if (!Gm.projs.length) { Gm.phase = 'settle'; Gm.settleT = 40; }
+      }
+    } else if (Gm.phase === 'settle') {
+      const moving = settleTanks(); Gm.settleT -= dt;
+      if (!moving && Gm.settleT <= 0 && !anim.booms.length) endTurn();
+    } else settleTanks();
+    if (Gm.phase === 'aim') {
+      processPending();
+      Gm.timer -= dt / 60;
+      if (Gm.mode === 'online') {
+        if (cur().me && Gm.timer <= 0) $('fire').onclick();
+        if (!cur().me && Gm.timer < -30) gameOver('fled');
+      }
+    }
+    if (Gm.sayT > 0) Gm.sayT -= dt / 60;
+    for (const pl of Gm.players) if (pl.hurt > 0) pl.hurt -= .03 * dt;
+    draw(now, dt);
+    if (Gm && Gm.phase === 'aim' && Gm.mode === 'online') $('timer').textContent = '⏱ ' + Math.max(0, Math.ceil(Gm.timer)); else $('timer').textContent = '';
+  }
+  requestAnimationFrame(frame);
+}
+
+function draw(now, dt) {
+  if (terrainDirty) renderTerrain();
+  const s = view.s * SCR.dpr;
+  ctx.setTransform(s, 0, 0, s, 0, 0);
+  if (Gm.shake > 0) { ctx.translate((Math.random() - .5) * Gm.shake, (Math.random() - .5) * Gm.shake); Gm.shake -= .6 * dt; }
+  ctx.drawImage(skyC, 0, 0); ctx.drawImage(terrC, 0, 0);
+  // вітрячок
+  const wx = WW / 2, wy = 112;
+  if (Gm.wind) { ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + Gm.wind * 4, wy); ctx.stroke(); ctx.beginPath(); ctx.moveTo(wx + Gm.wind * 4, wy); ctx.lineTo(wx + Gm.wind * 4 - Math.sign(Gm.wind) * 5, wy - 4); ctx.lineTo(wx + Gm.wind * 4 - Math.sign(Gm.wind) * 5, wy + 4); ctx.fill(); }
+  for (const pl of Gm.players) drawTank(pl);
+  // приціл
+  if (canAct()) {
+    const p = cur(), rad = p.a * Math.PI / 180, L = 16 + p.p * .55;
+    ctx.setLineDash([3, 4]); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(p.x + Math.cos(rad) * 21, p.y - 13 - Math.sin(rad) * 21); ctx.lineTo(p.x + Math.cos(rad) * (L + 5), p.y - 13 - Math.sin(rad) * (L + 5)); ctx.stroke(); ctx.setLineDash([]);
+  }
+  // слід
+  for (const t of anim.trail) { t.t -= .02 * dt; ctx.fillStyle = `rgba(255,220,150,${Math.max(0, t.t) * .5})`; ctx.fillRect(t.x - .7, t.y - .7, 1.4, 1.4); }
+  anim.trail = anim.trail.filter((t) => t.t > 0).slice(-400);
+  for (const pr of Gm.projs) {
+    ctx.shadowColor = '#ffb347'; ctx.shadowBlur = 10;
+    ctx.fillStyle = pr.w === 'hail' || pr.w === 'roller' ? '#ff4d4d' : pr.w === 'dirt' ? '#c89a5b' : pr.w === 'holder' ? '#ffffff' : '#ffd34d';
+    ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.w === 'holder' ? 4.5 : pr.w === 'big' ? 3.5 : 2.6, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+  }
+  for (const b of anim.booms) {
+    const k = 1 - b.t;
+    if (b.dirt) { ctx.fillStyle = `rgba(200,154,91,${b.t * .6})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.r * (.4 + k), 0, 7); ctx.fill(); }
+    else {
+      const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r * (.5 + k * .7));
+      g.addColorStop(0, `rgba(255,255,220,${b.t})`); g.addColorStop(.4, `rgba(255,150,40,${b.t})`); g.addColorStop(.8, `rgba(80,150,255,${b.t * .6})`); g.addColorStop(1, 'rgba(80,150,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, b.r * (.5 + k * .7), 0, 7); ctx.fill();
+    }
+    b.t -= .035 * dt;
+  }
+  anim.booms = anim.booms.filter((b) => b.t > 0);
+  for (const p of anim.parts) { p.vy += .08 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.t -= .02 * dt; ctx.globalAlpha = Math.max(0, p.t); ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.s, p.s); }
+  ctx.globalAlpha = 1; anim.parts = anim.parts.filter((p) => p.t > 0);
+  for (const f of anim.floats) { f.y -= .35 * dt; f.t -= .02 * dt; ctx.globalAlpha = Math.min(1, f.t); ctx.font = '900 13px Unbounded, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(f.txt, f.x + 1, f.y + 1); ctx.fillStyle = f.c; ctx.fillText(f.txt, f.x, f.y); }
+  ctx.globalAlpha = 1; anim.floats = anim.floats.filter((f) => f.t > 0);
+  if (Gm.sayT > 0 && Gm.said) {
+    ctx.globalAlpha = Math.min(1, Gm.sayT * 2); ctx.font = '800 13px Unbounded, sans-serif'; ctx.textAlign = 'center';
+    const tw = ctx.measureText(Gm.said).width + 20;
+    ctx.fillStyle = 'rgba(10,8,24,.8)'; ctx.beginPath(); ctx.roundRect(WW / 2 - tw / 2, 128, tw, 28, 14); ctx.fill();
+    ctx.fillStyle = '#ffd34d'; ctx.fillText(Gm.said, WW / 2, 147); ctx.globalAlpha = 1;
+  }
+}
+
+Net.connect('artillery', onMsg).then((n) => {
+  net = n; drawLobby();
+  const beat = () => { const busy = !!(Gm && Gm.phase !== 'over'); n.send('lob', { n: n.me.name, b: busy ? 1 : 0 }); drawLobby(); };
+  beat(); setInterval(beat, 3000);
+});
+Rating.load('artillery').then((r) => Rating.render($('topStart'), r, '🏆 Найкращі артилеристи служби', 3));
+resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
