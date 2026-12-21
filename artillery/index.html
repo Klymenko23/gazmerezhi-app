@@ -18,11 +18,12 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-famil
 #field{flex:1;position:relative;min-height:0}
 canvas{position:absolute;display:block}
 .top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:8px 10px;pointer-events:none;z-index:2}
-.pl{font:800 11px Unbounded,sans-serif;line-height:1.25;max-width:42%}
+.pl{font:800 11px Unbounded,sans-serif;line-height:1.25;width:34%;overflow:hidden}
+.pl span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl b{display:block;font:900 22px 'JetBrains Mono',monospace}
 .pl.r{text-align:right}
 .pl.on{text-shadow:0 0 12px currentColor}
-.mid{text-align:center;font:700 10px/1.4 'JetBrains Mono',monospace;color:var(--muted)}
+.mid{flex:1;text-align:center;font:700 10px/1.4 'JetBrains Mono',monospace;color:var(--muted)}
 .mid .w{font-size:13px;color:var(--text)}
 .mid .tm{color:var(--gold);font-size:12px}
 .panel{background:linear-gradient(#1d1940,#141128);border-top:2px solid #3a3270;padding:8px 10px calc(10px + env(safe-area-inset-bottom));display:grid;gap:8px}
@@ -86,7 +87,7 @@ h2{font-size:24px;margin:0 0 8px}
       <div class="ctl"><button id="pDn">−</button><div class="v"><small>сила</small><span id="pow">60</span></div><button id="pUp">+</button></div>
     </div>
     <div class="row">
-      <div class="ctl" style="flex:.9"><button id="mL">◀</button><div class="v"><small>хід</small><span id="moves">4</span></div><button id="mR">▶</button></div>
+      <div class="ctl" style="flex:.9"><button id="mL">‹</button><div class="v"><small>хід</small><span id="moves">4</span></div><button id="mR">›</button></div>
       <button class="fire" id="fire">ВОГОНЬ</button>
     </div>
   </div>
