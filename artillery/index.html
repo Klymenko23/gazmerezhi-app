@@ -111,7 +111,7 @@ h2{font-size:24px;margin:0 0 8px}
     У кожного <b>10 пострілів</b> і <b>8 випадкових спецснарядів</b> на бій: заморозка, вулкан, павук, бур, салют, самонавідна догана, переведення танка та інші. Тисни на назву зброї, щоб побачити весь арсенал. Очки дають за шкоду суперникові. Влучив у себе: очки йдуть суперникові 😅
   </div>
   <button class="go" id="vsBot">Грати з Дуденком 🤖</button>
-  <button class="callbtn" id="callBtn">📣 Покликати колег у групу</button>
+  <button class="callbtn" id="callBtn">📨 Покликати колегу особисто</button>
   <div class="lobby" id="lobby"><h3>Онлайн у службі</h3><div class="empty">Підключаюсь…</div></div>
   <div id="topStart" style="width:100%;max-width:420px"></div>
 </div>
@@ -757,13 +757,13 @@ requestAnimationFrame(frame);
 
 function setupCall(game) {
   const b = document.getElementById('callBtn'); if (!b) return;
-  const label = b.textContent;
-  b.onclick = async () => {
-    b.disabled = true; b.textContent = 'Петрович кличе…';
-    const r = await Rating.invite(game);
-    if (r && r.ok) { b.textContent = '✅ Покликав у групу. Чекай колег'; setTimeout(() => { b.disabled = false; b.textContent = label; }, 120000); }
-    else if (r && r.error === 'wait') { b.textContent = `Зачекай ${r.left} с і клич знову`; setTimeout(() => { b.disabled = false; b.textContent = label; }, 4000); }
-    else { b.textContent = 'Не вийшло. Відкрий гру через Петровича'; setTimeout(() => { b.disabled = false; b.textContent = label; }, 4000); }
+  b.onclick = () => {
+    const link = 'https://t.me/gazmerezhiche_bot?startapp=' + game;
+    const share = 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent('Го на дуель у Кишенькову артилерію 💥');
+    let w = null; try { w = window.parent.Telegram.WebApp; } catch (e) {}
+    if (!w || !w.initData) { try { w = window.Telegram.WebApp; } catch (e) {} }
+    try { if (w && w.initData) { w.openTelegramLink(share); return; } } catch (e) {}
+    window.open(share, '_blank');
   };
 }
 setupCall('artillery');

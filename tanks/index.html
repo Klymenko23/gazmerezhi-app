@@ -69,7 +69,7 @@ h1 span{color:var(--gold)}
   </div>
   <div id="topStart"></div>
   <button class="go" id="play" disabled style="opacity:.5">Підключаюсь…</button>
-  <button class="callbtn" id="callBtn">📣 Покликати колег у групу</button>
+  <button class="callbtn" id="callBtn">📨 Покликати колегу особисто</button>
 </div>
 
 <script>
@@ -536,13 +536,13 @@ requestAnimationFrame(frame);
 
 function setupCall(game) {
   const b = document.getElementById('callBtn'); if (!b) return;
-  const label = b.textContent;
-  b.onclick = async () => {
-    b.disabled = true; b.textContent = 'Петрович кличе…';
-    const r = await Rating.invite(game);
-    if (r && r.ok) { b.textContent = '✅ Покликав у групу. Чекай колег'; setTimeout(() => { b.disabled = false; b.textContent = label; }, 120000); }
-    else if (r && r.error === 'wait') { b.textContent = `Зачекай ${r.left} с і клич знову`; setTimeout(() => { b.disabled = false; b.textContent = label; }, 4000); }
-    else { b.textContent = 'Не вийшло. Відкрий гру через Петровича'; setTimeout(() => { b.disabled = false; b.textContent = label; }, 4000); }
+  b.onclick = () => {
+    const link = 'https://t.me/gazmerezhiche_bot?startapp=' + game;
+    const share = 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent('Заїжджай у Танчики ВБГО 🪖');
+    let w = null; try { w = window.parent.Telegram.WebApp; } catch (e) {}
+    if (!w || !w.initData) { try { w = window.Telegram.WebApp; } catch (e) {} }
+    try { if (w && w.initData) { w.openTelegramLink(share); return; } } catch (e) {}
+    window.open(share, '_blank');
   };
 }
 setupCall('tanks');
