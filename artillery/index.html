@@ -401,7 +401,10 @@ function gameOver(reason) {
   $('overS').innerHTML = `<div>${esc(me.name)} <b>${me.score}</b></div><div>${esc(op.name)} <b>${op.score}</b></div><div style="justify-content:center;color:#a49dd0">${win ? rnd(['Премія твоя 💰', 'Дуденко ридає в підсобці', 'Начальство задоволене']) : draw ? 'Обидва пишете пояснювальну' : rnd(['Пиши пояснювальну 📝', 'Догана в особову справу 📕', 'Наступного разу'])}</div>`;
   win && !draw ? SFX.win() : SFX.lose();
   setTimeout(() => $('over').classList.add('on'), 900);
-  Rating.submit('artillery', me.score).then((r) => Rating.render($('topEnd'), r));
+  // очки рейтингу: перемога онлайн 3, над Дуденком 1, нічия онлайн 1
+  const pts = Gm.mode === 'online' ? (draw ? 1 : win ? 3 : 0) : (win && !draw ? 1 : 0);
+  $('overS').innerHTML += `<div style="justify-content:center;color:#5fd38d">${pts ? `+${pts} до рейтингу перемог` : 'Без очок у рейтинг'}</div>`;
+  Rating.submit('artillery2', pts).then((r) => Rating.render($('topEnd'), r, '🏆 Рейтинг перемог'));
 }
 
 // ---------- бот Дуденко ----------
@@ -751,7 +754,7 @@ Net.connect('artillery', onMsg).then((n) => {
   const beat = () => { const busy = !!(Gm && Gm.phase !== 'over'); n.send('lob', { n: n.me.name, b: busy ? 1 : 0 }); drawLobby(); };
   beat(); setInterval(beat, 3000);
 });
-Rating.load('artillery').then((r) => Rating.render($('topStart'), r, '🏆 Найкращі артилеристи служби', 3));
+Rating.load('artillery2').then((r) => Rating.render($('topStart'), r, '🏆 Рейтинг перемог · онлайн 3, Дуденко 1', 3));
 resize();
 requestAnimationFrame(frame);
 
