@@ -159,7 +159,7 @@ const SFX = {
 };
 
 // ---------- світ ----------
-const WW = 460, WH = 560, G = .12, WINDK = .0016, SHOTS = 10, MOVES = 4, LOADOUT = 9;
+const WW = 460, WH = 560, G = .12, WINDK = .0016, SHOTS = 10, MOVES = 4, LOADOUT = 10;
 const WEAPONS = [
   { id: 'shell', name: 'Балон', e: '🧨', r: 22, dmg: 30, d: 'Звичайний постріл, скільки хочеш' },
   { id: 'big', name: 'Великий балон', e: '🛢️', r: 36, dmg: 45, d: 'Більший вибух' },
@@ -191,7 +191,19 @@ const WEAPONS = [
   { id: 'double', name: 'Двічі не влучає', e: '🔁', r: 22, dmg: 22, d: 'Вибухає, а за секунду ще раз там же' },
   { id: 'lottery', name: 'Лотерея премії', e: '🎰', r: 22, dmg: 30, d: 'При влучанні випадає випадкова зброя' },
   { id: 'wobble', name: 'Звивиста труба', e: '〰️', r: 22, dmg: 32, d: 'Летить хвилею, важко вгадати' },
+  { id: 'acidrain', name: 'Кислотний дощ', e: '🌧️', r: 6, dmg: 2, d: '8 крапель падають з неба на ціль' },
+  { id: 'pigeons', name: 'Голуби з даху', e: '🕊️', r: 14, dmg: 14, d: 'На вершині вилітають 3 голуби і летять на суперника' },
+  { id: 'banana', name: 'Банан', e: '🍌', r: 20, dmg: 18, d: 'Вибухає і розкидає 5 бананчиків' },
+  { id: 'billiard', name: 'Більярд', e: '🎱', r: 22, dmg: 28, d: 'Відбивається від країв поля і двічі від землі' },
+  { id: 'ufo', name: 'Перевірка з Києва', e: '🛸', r: 10, dmg: 30, d: 'НЛО зависає, підлітає до суперника і б\'є променем' },
+  { id: 'gascloud', name: 'Витік газу', e: '💨', r: 0, dmg: 25, d: 'Хмара повзе землею за вітром і труїть першого' },
+  { id: 'meteor', name: 'Метеорит', e: '☄️', r: 6, dmg: 2, d: 'Мітка, на яку падає величезний камінь' },
+  { id: 'tunnel', name: 'Підземна труба', e: '🪱', r: 22, dmg: 32, d: 'Повзе під землею до суперника і вилазить під ним' },
+  { id: 'balloon', name: 'Повітряна куля', e: '🎈', r: 6, dmg: 2, d: 'Пливе за вітром і кидає бомбу над суперником' },
+  { id: 'quake', name: 'Землетрус', e: '🫨', r: 16, dmg: 10, d: 'Трусить усю ділянку: суперник отримує ще 15' },
   // частинки інших снарядів
+  { id: 'drop', name: '', r: 8, dmg: 6, hidden: true }, { id: 'bird', name: '', r: 14, dmg: 14, hidden: true },
+  { id: 'banana2', name: '', r: 12, dmg: 10, hidden: true }, { id: 'rock', name: '', r: 40, dmg: 45, hidden: true },
   { id: 'fire', name: '', r: 9, dmg: 6, hidden: true }, { id: 'pop', name: '', r: 9, dmg: 7, hidden: true },
   { id: 'bomb', name: '', r: 16, dmg: 14, hidden: true }, { id: 'shell2', name: '', r: 22, dmg: 25, hidden: true },
   { id: 'ember', name: '', r: 11, dmg: 9, hidden: true }, { id: 'leg', name: '', r: 11, dmg: 9, hidden: true },
@@ -320,7 +332,7 @@ function impact(pr, x, y) {
     const pl = Gm.players[pr.owner]; pl.x = Math.max(15, Math.min(WW - 15, x)); pl.y = Math.min(pl.y, gAt(pl.x) - 40);
     anim.booms.push({ x, y, r: 26, t: 1, ice: true }); tone(400, 1600, .4, 'sine', .08); Gm.note = rnd(['🚐 Перевели в іншу службу', '🚐 Службовий бус довіз']); return;
   }
-  if (w === 'bouncer' && (pr.b || 0) < 3) {
+  if ((w === 'bouncer' && (pr.b || 0) < 3) || (w === 'billiard' && (pr.b || 0) < 2)) {
     explode(x, y, 'hop', pr.owner);
     pr.b = (pr.b || 0) + 1; pr.vy = -Math.abs(pr.vy) * .7 - 1; pr.vx *= .85; pr.y = gAt(pr.x) - 2; pr.t = 20;
     Gm.projs2.push(pr); return;
@@ -341,6 +353,16 @@ function impact(pr, x, y) {
     for (let k = -2; k <= 2; k++) sub({ x: x + k * 22, y: -30 - Math.abs(k) * 25, vx: 0, vy: 2.5, w: 'bomb', t: 20 });
     return;
   }
+  if (w === 'gascloud') { pr.mode = 'cloud'; pr.cl = 0; pr.y = gAt(pr.x) - 12; pr.vx = (Math.sign(Gm.wind) || Math.sign(pr.vx) || 1) * .7 + Gm.wind * .06; Gm.projs2.push(pr); return; }
+  if (w === 'tunnel') { pr.mode = 'tunnel'; pr.tn = 0; pr.dir = Math.sign(other(Gm.players[pr.owner]).x - pr.x) || 1; Gm.projs2.push(pr); return; }
+  if (w === 'acidrain') { explode(x, y, 'acidrain', pr.owner); for (let k = 0; k < 8; k++) sub({ x: x + (k - 3.5) * 16 + (R() - .5) * 8, y: -40 - R() * 70, vx: 0, vy: 1.5, w: 'drop', t: 20 }); return; }
+  if (w === 'meteor') { explode(x, y, 'meteor', pr.owner); tone(200, 60, 1.2, 'sawtooth', .05); sub({ x, y: -80, vx: 0, vy: 4, w: 'rock', t: 20 }); return; }
+  if (w === 'quake') {
+    explode(x, y, 'quake', pr.owner);
+    for (let xi = 0; xi < WW; xi++) ground[xi] = Math.max(40, Math.min(WH - 4, ground[xi] + Math.sin(xi * .09 + R() * .3) * 7));
+    terrainDirty = true; Gm.shake = 22; tone(50, 30, 1.2, 'sawtooth', .14);
+    hurt(other(Gm.players[pr.owner]), 15, pr.owner); return;
+  }
   if (w === 'digger') { pr.mode = 'dig'; pr.dig = 0; Gm.projs2.push(pr); return; }
   if (w === 'roller') { pr.mode = 'roll'; pr.y = gAt(pr.x); Gm.projs2.push(pr); return; }
   explode(x, y, w, pr.owner);
@@ -349,6 +371,7 @@ function impact(pr, x, y) {
   if (w === 'volcano') for (let k = 0; k < 6; k++) sub({ x, y: y - 6, vx: (R() - .5) * 4.5, vy: -3 - R() * 3.5, w: 'ember' });
   if (w === 'spider') for (let k = 0; k < 6; k++) sub({ x, y: y - 4, vx: (k < 3 ? -1 : 1) * (1.2 + (k % 3) * .9), vy: -1.8 - R() * .6, w: 'leg' });
   if (w === 'napalm') for (let k = 1; k <= 5; k++) for (const sgn of [-1, 1]) sub({ x: x + sgn * k * 14, y, vx: 0, vy: 0, w: 'fire', mode: 'delay', cnt: 6 * k });
+  if (w === 'banana') for (let k = 0; k < 5; k++) sub({ x, y: y - 6, vx: (R() - .5) * 5, vy: -3 - R() * 2, w: 'banana2' });
   if (w === 'double') sub({ x, y, vx: 0, vy: 0, w: 'shell2', mode: 'delay', cnt: 40 });
   if (w === 'vortex') for (const pl of Gm.players) { const dx = x - pl.x; if (Math.abs(dx) < 130 && Math.abs(dx) > 4) { pl.x = Math.max(15, Math.min(WW - 15, pl.x + Math.sign(dx) * Math.min(40, Math.abs(dx) - 4))); pl.y -= 15; anim.floats.push({ x: pl.x, y: pl.y - 40, t: 1.4, txt: '🌀', c: '#fff' }); } }
   if (w === 'chain') { const dir = Math.sign(pr.vx) || 1; for (let k = 1; k <= 3; k++) sub({ x: x + dir * 26 * k, y, vx: 0, vy: 0, w: 'link', mode: 'delay', cnt: 14 * k }); }
@@ -372,10 +395,55 @@ function simStep() {
       if (ny < pr.y - 3 || pr.t > 260 || nx < 1 || nx > WW - 2 || hitTank(nx, ny - 4, pr.owner, 99)) { explode(pr.x, pr.y - 4, pr.w, pr.owner); continue; }
       pr.x = nx; pr.y = ny; out.push(pr); continue;
     }
+    if (pr.mode === 'cloud') {
+      pr.cl++; pr.x += pr.vx; pr.y += ((gAt(pr.x) - 12) - pr.y) * .2;
+      const hitPl = Gm.players.find((pl) => Math.hypot(pl.x - pr.x, pl.y - 8 - pr.y) < 24);
+      if (hitPl) { hurt(hitPl, 25, pr.owner); anim.booms.push({ x: pr.x, y: pr.y, r: 26, t: 1, gas: true }); tone(300, 100, .5, 'sawtooth', .06); continue; }
+      if (pr.cl < 200 && pr.x > 0 && pr.x < WW) out.push(pr);
+      continue;
+    }
+    if (pr.mode === 'tunnel') {
+      pr.tn++; pr.x += pr.dir * 1.7; const gy = gAt(pr.x); pr.y = gy + 16; crater(pr.x, pr.y, 5);
+      const o = other(Gm.players[pr.owner]);
+      if (Math.abs(pr.x - o.x) < 6 || pr.tn > 240 || pr.x < 2 || pr.x > WW - 2) explode(pr.x, gAt(pr.x) - 2, 'tunnel', pr.owner); else out.push(pr);
+      continue;
+    }
+    if (pr.mode === 'hover') {
+      pr.hv++; const o = other(Gm.players[pr.owner]);
+      pr.x += Math.max(-2.6, Math.min(2.6, (o.x - pr.x) * .08)); pr.y += Math.sin(pr.hv * .2) * .4;
+      if (pr.hv > 110 || (pr.hv > 30 && Math.abs(pr.x - o.x) < 4)) {
+        anim.booms.push({ x: pr.x, y: gAt(pr.x), r: 20, t: 1, bolt: true, from: pr.y }); tone(2000, 200, .6, 'square', .06);
+        for (const pl of Gm.players) if (Math.abs(pl.x - pr.x) < 20) hurt(pl, 30, pr.owner);
+        crater(pr.x, gAt(pr.x), 10);
+      } else out.push(pr);
+      continue;
+    }
+    if (pr.w === 'balloon') {
+      pr.t; pr.vy = Math.max(-.7, pr.vy * .96 - .012); const o = other(Gm.players[pr.owner]);
+      pr.vx = pr.vx * .97 + Gm.wind * .006 + Math.sign(o.x - pr.x) * .03; pr.x += pr.vx; pr.y += pr.vy;
+      if ((pr.t > 30 && Math.abs(pr.x - o.x) < 10) || pr.t > 520 || pr.x < 3 || pr.x > WW - 3 || pr.y < -150) {
+        out.push({ x: Math.max(3, Math.min(WW - 3, pr.x)), y: pr.y, vx: 0, vy: 0, w: 'bomb', owner: pr.owner, mode: 'fly', t: 20, split: true }); tone(500, 200, .3, 'sine', .05);
+      } else out.push(pr);
+      continue;
+    }
     if (pr.mode === 'dig') {
       pr.vy += .02; pr.vx *= .97; pr.vy = Math.min(pr.vy, 2); pr.x += pr.vx * .45; pr.y += Math.max(.6, pr.vy * .45); pr.dig++;
       crater(pr.x, pr.y, 7);
       if (pr.dig > 55 || pr.x < 1 || pr.x > WW - 2 || pr.y > WH - 6 || hitTank(pr.x, pr.y, pr.owner, 99)) explode(pr.x, pr.y, pr.w, pr.owner); else out.push(pr);
+      continue;
+    }
+    if (pr.w === 'ufo' && pr.vy > 0 && !pr.hv) { pr.mode = 'hover'; pr.hv = 1; out.push(pr); tone(600, 900, .4, 'sine', .05); continue; }
+    if (pr.w === 'pigeons' && pr.vy > 0 && !pr.split) {
+      const tx = other(Gm.players[pr.owner]).x;
+      for (let k = 0; k < 3; k++) out.push({ x: pr.x, y: pr.y, vx: Math.sign(tx - pr.x) * (2.2 + k * .35), vy: -.6 - k * .4, w: 'bird', owner: pr.owner, mode: 'fly', t: pr.t, split: true });
+      tone(1500, 1800, .2, 'sine', .05); continue;
+    }
+    if (pr.w === 'bird') {
+      const o = other(Gm.players[pr.owner]); let ang = Math.atan2(pr.vy, pr.vx), d = Math.atan2(o.y - 8 - pr.y, o.x - pr.x) - ang;
+      while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+      ang += Math.max(-.07, Math.min(.07, d)) + Math.sin(pr.t * .3 + pr.vx) * .02; pr.vx = Math.cos(ang) * 2.8; pr.vy = Math.sin(ang) * 2.8;
+      pr.x += pr.vx; pr.y += pr.vy;
+      if (hitTank(pr.x, pr.y, pr.owner, 99) || pr.y >= gAt(pr.x)) { impact(pr, pr.x, Math.min(pr.y, gAt(pr.x))); } else if (pr.t < 600) out.push(pr);
       continue;
     }
     const gk = pr.w === 'sniper' ? .3 : 1;
@@ -397,6 +465,7 @@ function simStep() {
       if (pr.w === 'salute') { tone(900, 1400, .2, 'sine', .05); for (let k = 0; k < 30; k++) { const a = Math.random() * 7; anim.parts.push({ x: pr.x, y: pr.y, vx: Math.cos(a) * 2.5, vy: Math.sin(a) * 2.5, t: 1, c: rnd(['#ff6fb5', '#7CFC9A', '#ffd34d', '#7cc4ff']), s: 2 }); } }
       continue;
     }
+    if (pr.w === 'billiard' && (pr.x < 2 || pr.x > WW - 2) && (pr.wb || 0) < 4) { pr.vx = -pr.vx; pr.x = Math.max(2, Math.min(WW - 2, pr.x)); pr.wb = (pr.wb || 0) + 1; tone(800, 600, .05, 'square', .04); }
     if (pr.x < -5 || pr.x > WW + 5 || pr.y > WH + 20) continue;
     if (hitTank(pr.x, pr.y, pr.owner, pr.t)) { if (pr.w === 'bouncer') pr.b = 3; impact(pr, pr.x, pr.y); continue; }
     if (pr.y >= gAt(pr.x)) { impact(pr, pr.x, Math.min(pr.y, gAt(pr.x) + 2)); continue; }
@@ -465,8 +534,8 @@ function botTurn() {
     const lx = simLand(a, p, b.x, b.y, t.x), d = Math.abs(lx - t.x);
     if (d < bd) { bd = d; best = [a, p]; }
   }
-  const skill = Math.min(.9, .2 + b.shots * .09);
-  const a = b.frozen ? b.a : Math.round(best[0] + (Math.random() - .5) * 10 * (1 - skill)), p = Math.round(best[1] + (Math.random() - .5) * 14 * (1 - skill));
+  const skill = Math.min(.6, .05 + b.shots * .05);
+  const a = b.frozen ? b.a : Math.round(best[0] + (Math.random() - .5) * 16 * (1 - skill)), p = Math.round(best[1] + (Math.random() - .5) * 22 * (1 - skill));
   const opts = WEAPONS.filter((w) => b.ammo[w.id] > 0 && !w.hidden && !['dirt', 'wall', 'teleport', 'sniper', 'shell'].includes(w.id));
   const left = SHOTS - b.shots;
   const wid = opts.length && (Math.random() < .6 || opts.length >= left) ? rnd(opts).id : 'shell';
@@ -764,14 +833,22 @@ function draw(now, dt) {
   for (const t of anim.trail) { t.t -= .02 * dt; ctx.fillStyle = `rgba(255,220,150,${Math.max(0, t.t) * .5})`; ctx.fillRect(t.x - .7, t.y - .7, 1.4, 1.4); }
   anim.trail = anim.trail.filter((t) => t.t > 0).slice(-400);
   for (const pr of Gm.projs) {
+    if (pr.mode === 'cloud') { ctx.fillStyle = 'rgba(150,220,90,.45)'; for (let q = 0; q < 4; q++) { ctx.beginPath(); ctx.arc(pr.x + Math.cos(q * 1.7 + pr.cl * .1) * 9, pr.y + Math.sin(q * 1.7 + pr.cl * .1) * 5, 11, 0, 7); ctx.fill(); } continue; }
+    if (pr.mode === 'tunnel') { ctx.fillStyle = 'rgba(200,154,91,.9)'; ctx.beginPath(); ctx.arc(pr.x, gAt(pr.x) - 1, 3, 0, 7); ctx.fill(); continue; }
+    if (pr.w === 'ufo') { ctx.fillStyle = '#9fb3c8'; ctx.beginPath(); ctx.ellipse(pr.x, pr.y, 12, 4, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#7CFC9A'; ctx.beginPath(); ctx.arc(pr.x, pr.y - 3, 5, Math.PI, 0); ctx.fill(); if (pr.mode === 'hover') { ctx.fillStyle = 'rgba(124,252,154,.15)'; ctx.beginPath(); ctx.moveTo(pr.x - 4, pr.y); ctx.lineTo(pr.x + 4, pr.y); ctx.lineTo(pr.x + 16, gAt(pr.x)); ctx.lineTo(pr.x - 16, gAt(pr.x)); ctx.fill(); } continue; }
+    if (pr.w === 'balloon') { ctx.strokeStyle = '#ddd'; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(pr.x, pr.y); ctx.lineTo(pr.x, pr.y + 10); ctx.stroke(); ctx.fillStyle = '#ff5a4e'; ctx.beginPath(); ctx.ellipse(pr.x, pr.y - 4, 6, 7.5, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#333'; ctx.fillRect(pr.x - 2, pr.y + 9, 4, 3); continue; }
+    if (pr.w === 'bird') { ctx.strokeStyle = '#eee'; ctx.lineWidth = 1.5; const f = Math.sin(pr.t * .5) * 3; ctx.beginPath(); ctx.moveTo(pr.x - 5, pr.y - f); ctx.lineTo(pr.x, pr.y); ctx.lineTo(pr.x + 5, pr.y - f); ctx.stroke(); continue; }
+    if (pr.w === 'rock') { ctx.fillStyle = '#6b4b2a'; ctx.shadowColor = '#ff7a2e'; ctx.shadowBlur = 18; ctx.beginPath(); ctx.arc(pr.x, pr.y, 9, 0, 7); ctx.fill(); ctx.shadowBlur = 0; continue; }
+    if (pr.w === 'banana' || pr.w === 'banana2') { ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.w === 'banana' ? 5 : 3.5, .3 + pr.t * .3, 2.6 + pr.t * .3); ctx.stroke(); continue; }
     ctx.shadowColor = '#ffb347'; ctx.shadowBlur = 10;
-    ctx.fillStyle = ({ hail: '#ff4d4d', roller: '#ff4d4d', dirt: '#c89a5b', wall: '#aab', holder: '#ffffff', freeze: '#bfe8ff', homing: '#ff6fb5', sniper: '#ffffff', ember: '#ff7a2e', volcano: '#ff5a1f', lightning: '#bfe8ff', napalm: '#ff7a2e', fire: '#ff7a2e', crackers: '#ff4d4d', pop: '#ffd34d', vortex: '#c58cff', airstrike: '#5fd38d', bomb: '#333', acid: '#7CFC9A', needle: '#fff', double: '#ffd34d', lottery: '#ffd34d', wobble: '#7cc4ff', spark: rnd(['#ff6fb5', '#7CFC9A', '#7cc4ff']), salute: '#ff6fb5', teleport: '#7cc4ff', digger: '#c89a5b', push: '#8a5530', bouncer: '#fff' })[pr.w] || '#ffd34d';
+    ctx.fillStyle = ({ hail: '#ff4d4d', roller: '#ff4d4d', dirt: '#c89a5b', wall: '#aab', holder: '#ffffff', freeze: '#bfe8ff', homing: '#ff6fb5', sniper: '#ffffff', ember: '#ff7a2e', volcano: '#ff5a1f', lightning: '#bfe8ff', drop: '#7CFC9A', acidrain: '#7CFC9A', billiard: '#111', meteor: '#ff7a2e', quake: '#c89a5b', tunnel: '#c89a5b', napalm: '#ff7a2e', fire: '#ff7a2e', crackers: '#ff4d4d', pop: '#ffd34d', vortex: '#c58cff', airstrike: '#5fd38d', bomb: '#333', acid: '#7CFC9A', needle: '#fff', double: '#ffd34d', lottery: '#ffd34d', wobble: '#7cc4ff', spark: rnd(['#ff6fb5', '#7CFC9A', '#7cc4ff']), salute: '#ff6fb5', teleport: '#7cc4ff', digger: '#c89a5b', push: '#8a5530', bouncer: '#fff' })[pr.w] || '#ffd34d';
     ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.w === 'holder' ? 4.5 : pr.w === 'big' ? 3.5 : 2.6, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
   }
   for (const b of anim.booms) {
     const k = 1 - b.t;
-    if (b.bolt) {
-      ctx.strokeStyle = `rgba(200,230,255,${b.t})`; ctx.lineWidth = 3; ctx.beginPath(); let yy = 0, xx = b.x; ctx.moveTo(xx, 0);
+    if (b.gas) { ctx.fillStyle = `rgba(150,220,90,${b.t * .5})`; for (let q = 0; q < 5; q++) { ctx.beginPath(); ctx.arc(b.x + Math.cos(q * 1.3) * 12 * (1 + k), b.y + Math.sin(q * 1.3) * 8 * (1 + k), 14 * (1 + k), 0, 7); ctx.fill(); } }
+    else if (b.bolt) {
+      ctx.strokeStyle = `rgba(200,230,255,${b.t})`; ctx.lineWidth = 3; ctx.beginPath(); let yy = b.from || 0, xx = b.x; ctx.moveTo(xx, yy);
       while (yy < b.y) { yy = Math.min(b.y, yy + 30); xx = b.x + (yy < b.y ? (Math.sin(yy * 7.1 + b.x) * 12) : 0); ctx.lineTo(xx, yy); } ctx.stroke();
       ctx.strokeStyle = `rgba(255,255,255,${b.t})`; ctx.lineWidth = 1; ctx.stroke();
       ctx.fillStyle = `rgba(150,200,255,${b.t * .25})`; ctx.fillRect(0, 0, WW, WH);
