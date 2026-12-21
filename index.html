@@ -410,6 +410,19 @@ document.querySelector('[data-tab="stats"]').addEventListener('click', () => { i
 
 // ігри просять рейтинг через головну сторінку, бо тільки тут є дані Telegram
 const API_BASE = 'https://jdtznuurfjgqhxcffpmn.supabase.co/functions/v1/report-bot';
+// декому ігри не показуємо
+(async () => {
+  try {
+    if (!tg || !tg.initData) return;
+    const r = await fetch(API_BASE + '?me', { method: 'POST', headers: { 'x-init-data': tg.initData } });
+    const d = await r.json();
+    if (!d.hidden) return;
+    closeGame();
+    document.querySelector('[data-tab="games"]').remove();
+    document.getElementById('games').remove();
+    const st = document.querySelector('[data-tab="stats"]'); st.click();
+  } catch (e) {}
+})();
 window.addEventListener('message', async (e) => {
   const d = e.data || {};
   if (d.type !== 'rating' || !e.source) return;
