@@ -15,9 +15,9 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Unbounded,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
 #wrap{position:fixed;inset:0;display:flex;flex-direction:column}
-#field{flex:1;position:relative;min-height:0}
+#field{flex:1;position:relative;min-height:0;background:#07051a}
 canvas{position:absolute;display:block}
-.top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:8px 10px;pointer-events:none;z-index:2}
+.hudbar{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:8px 10px;pointer-events:none;z-index:2}
 .pl{font:800 11px Unbounded,sans-serif;line-height:1.25;width:34%;overflow:hidden}
 .pl span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl b{display:block;font:900 22px 'JetBrains Mono',monospace}
@@ -65,13 +65,15 @@ h2{font-size:24px;margin:0 0 8px}
 .stats div:last-child{border:0}
 .stats b{color:var(--gold)}
 .quit{position:absolute;right:8px;bottom:8px;z-index:3;background:rgba(15,12,34,.7);border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:6px 9px;font:700 10px 'JetBrains Mono',monospace}
+.callbtn{width:100%;max-width:420px;margin-top:10px;background:transparent;border:2px dashed currentColor;border-radius:14px;padding:12px;font:800 13px Unbounded,sans-serif;color:#5fd38d}
+.callbtn:disabled{opacity:.55}
 </style>
 </head>
 <body>
 <div id="wrap">
   <div id="field">
     <canvas id="c"></canvas>
-    <div class="top">
+    <div class="hudbar">
       <div class="pl" id="p0"><span id="n0"></span><b id="s0">0</b></div>
       <div class="mid"><div class="w" id="wind">вітер 0</div><div id="shots"></div><div class="tm" id="timer"></div></div>
       <div class="pl r" id="p1"><span id="n1"></span><b id="s1">0</b></div>
@@ -102,6 +104,7 @@ h2{font-size:24px;margin:0 0 8px}
     У кожного <b>8 пострілів</b>. Очки дають за шкоду суперникові. Влучив у себе: очки йдуть суперникові 😅
   </div>
   <button class="go" id="vsBot">Грати з Дуденком 🤖</button>
+  <button class="callbtn" id="callBtn">📣 Покликати колег у групу</button>
   <div class="lobby" id="lobby"><h3>Онлайн у службі</h3><div class="empty">Підключаюсь…</div></div>
   <div id="topStart" style="width:100%;max-width:420px"></div>
 </div>
@@ -660,6 +663,19 @@ Net.connect('artillery', onMsg).then((n) => {
 Rating.load('artillery').then((r) => Rating.render($('topStart'), r, '🏆 Найкращі артилеристи служби', 3));
 resize();
 requestAnimationFrame(frame);
+
+function setupCall(game) {
+  const b = document.getElementById('callBtn'); if (!b) return;
+  const label = b.textContent;
+  b.onclick = async () => {
+    b.disabled = true; b.textContent = 'Петрович кличе…';
+    const r = await Rating.invite(game);
+    if (r && r.ok) { b.textContent = '✅ Покликав у групу. Чекай колег'; setTimeout(() => { b.disabled = false; b.textContent = label; }, 120000); }
+    else if (r && r.error === 'wait') { b.textContent = `Зачекай ${r.left} с і клич знову`; setTimeout(() => { b.disabled = false; b.textContent = label; }, 4000); }
+    else { b.textContent = 'Не вийшло. Відкрий гру через Петровича'; setTimeout(() => { b.disabled = false; b.textContent = label; }, 4000); }
+  };
+}
+setupCall('artillery');
 </script>
 </body>
 </html>

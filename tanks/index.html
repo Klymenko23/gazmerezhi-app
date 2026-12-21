@@ -43,6 +43,8 @@ h1 span{color:var(--gold)}
 .online.off{color:#ffb347;border-color:rgba(255,179,71,.4);background:rgba(255,179,71,.08)}
 .go{width:100%;max-width:420px;background:var(--gold);color:#1c2128;border:0;border-radius:14px;padding:16px;font:800 16px Unbounded,sans-serif;cursor:pointer;box-shadow:0 5px 0 var(--gold-d)}
 .go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--gold-d)}
+.callbtn{width:100%;max-width:420px;margin-top:10px;background:transparent;border:2px dashed currentColor;border-radius:14px;padding:12px;font:800 13px Unbounded,sans-serif;color:#5fd38d}
+.callbtn:disabled{opacity:.55}
 </style>
 </head>
 <body>
@@ -67,6 +69,7 @@ h1 span{color:var(--gold)}
   </div>
   <div id="topStart"></div>
   <button class="go" id="play" disabled style="opacity:.5">Підключаюсь…</button>
+  <button class="callbtn" id="callBtn">📣 Покликати колег у групу</button>
 </div>
 
 <script>
@@ -479,6 +482,19 @@ Net.connect('tanks', onMsg).then((n) => {
 });
 Rating.load('tanks').then((r) => Rating.render($('topStart'), r, '🏆 Найкращі танкісти служби', 3));
 requestAnimationFrame(frame);
+
+function setupCall(game) {
+  const b = document.getElementById('callBtn'); if (!b) return;
+  const label = b.textContent;
+  b.onclick = async () => {
+    b.disabled = true; b.textContent = 'Петрович кличе…';
+    const r = await Rating.invite(game);
+    if (r && r.ok) { b.textContent = '✅ Покликав у групу. Чекай колег'; setTimeout(() => { b.disabled = false; b.textContent = label; }, 120000); }
+    else if (r && r.error === 'wait') { b.textContent = `Зачекай ${r.left} с і клич знову`; setTimeout(() => { b.disabled = false; b.textContent = label; }, 4000); }
+    else { b.textContent = 'Не вийшло. Відкрий гру через Петровича'; setTimeout(() => { b.disabled = false; b.textContent = label; }, 4000); }
+  };
+}
+setupCall('tanks');
 </script>
 </body>
 </html>

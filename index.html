@@ -275,6 +275,11 @@ document.querySelectorAll('.game[data-game]').forEach((b) => b.onclick = () => {
   if (hasBack) { try { tg.BackButton.show(); } catch (e) {} }
 });
 if (hasBack) { try { tg.BackButton.onClick(closeGame); } catch (e) {} document.body.classList.add('tgback'); }
+// посилання з групи одразу відкриває потрібну гру
+try {
+  const sp = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param;
+  if (sp && /^[a-z]+$/.test(sp)) { const b = document.querySelector(`.game[data-game="${sp}/"]`); if (b) setTimeout(() => b.click(), 300); }
+} catch (e) {}
 $('close').onclick = closeGame;
 
 function totalsFor(p) {
@@ -412,7 +417,7 @@ window.addEventListener('message', async (e) => {
   try {
     const initData = tg && tg.initData;
     if (!initData) throw new Error('no tg');
-    const q = d.kind === 'score' ? `?score&game=${encodeURIComponent(d.game)}` : `?top&game=${encodeURIComponent(d.game)}`;
+    const q = `?${d.kind === 'score' ? 'score' : d.kind === 'invite' ? 'invite' : 'top'}&game=${encodeURIComponent(d.game)}`;
     const r = await fetch(API_BASE + q, { method: 'POST', headers: { 'x-init-data': initData, 'content-type': 'application/json' }, body: JSON.stringify({ score: d.score || 0 }) });
     res = await r.json();
   } catch (err) { res = { top: [], error: String(err) }; }

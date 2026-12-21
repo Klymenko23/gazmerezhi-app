@@ -37,6 +37,7 @@
   window.Rating = {
     submit: (game, score) => ask('score', game, score),
     load: (game) => ask('top', game),
+    invite: (game) => ask('invite', game),
     render,
   };
 })();

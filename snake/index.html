@@ -42,6 +42,8 @@ h2{font-size:24px;margin:0 0 6px}
 .stats div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line)}
 .stats div:last-child{border:0}
 .stats b{color:var(--gold)}
+.callbtn{width:100%;max-width:420px;margin-top:10px;background:transparent;border:2px dashed currentColor;border-radius:14px;padding:12px;font:800 13px Unbounded,sans-serif;color:#5fd38d}
+.callbtn:disabled{opacity:.55}
 </style>
 </head>
 <body>
@@ -65,6 +67,7 @@ h2{font-size:24px;margin:0 0 6px}
   </div>
   <div id="topStart"></div>
   <button class="go" id="play" disabled style="opacity:.5">Підключаюсь…</button>
+  <button class="callbtn" id="callBtn">📣 Покликати колег у групу</button>
 </div>
 
 <div class="overlay" id="over">
@@ -510,6 +513,19 @@ Net.connect('snake', onMsg).then((n) => {
 });
 Rating.load('snake').then((r) => Rating.render($('topStart'), r, '🏆 Найдовші труби служби', 3));
 requestAnimationFrame(frame);
+
+function setupCall(game) {
+  const b = document.getElementById('callBtn'); if (!b) return;
+  const label = b.textContent;
+  b.onclick = async () => {
+    b.disabled = true; b.textContent = 'Петрович кличе…';
+    const r = await Rating.invite(game);
+    if (r && r.ok) { b.textContent = '✅ Покликав у групу. Чекай колег'; setTimeout(() => { b.disabled = false; b.textContent = label; }, 120000); }
+    else if (r && r.error === 'wait') { b.textContent = `Зачекай ${r.left} с і клич знову`; setTimeout(() => { b.disabled = false; b.textContent = label; }, 4000); }
+    else { b.textContent = 'Не вийшло. Відкрий гру через Петровича'; setTimeout(() => { b.disabled = false; b.textContent = label; }, 4000); }
+  };
+}
+setupCall('snake');
 </script>
 </body>
 </html>
