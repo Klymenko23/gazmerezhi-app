@@ -114,6 +114,7 @@ h2{font-size:24px;margin:0 0 8px}
   <button class="callbtn" id="callBtn">📨 Покликати колегу особисто</button>
   <div class="lobby" id="lobby"><h3>Онлайн у службі</h3><div class="empty">Підключаюсь…</div></div>
   <div id="topStart" style="width:100%;max-width:420px"></div>
+  <div id="topOld" style="width:100%;max-width:420px;margin-top:8px"></div>
 </div>
 
 <div class="overlay" id="over">
@@ -802,6 +803,7 @@ Net.connect('artillery', onMsg).then((n) => {
   beat(); setInterval(beat, 3000);
 });
 Rating.load('artillery2').then((r) => Rating.render($('topStart'), r, '🏆 Рейтинг перемог · онлайн 3, Дуденко 1', 3));
+Rating.load('artillery').then((r) => Rating.render($('topOld'), r, '💥 Найкращий бій (до 21.12)', 3));
 resize();
 requestAnimationFrame(frame);
 
