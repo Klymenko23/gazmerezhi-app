@@ -85,6 +85,7 @@ h2{font-size:24px;margin:0 0 8px}
       <div class="mid"><div class="w" id="wind">вітер 0</div><div id="shots"></div><div class="tm" id="timer"></div></div>
       <div class="pl r" id="p1"><span id="n1"></span><b id="s1">0</b></div>
     </div>
+    <button class="quit" id="newField" style="right:auto;left:8px" hidden>нове поле</button>
     <button class="quit" id="quit">вийти</button>
   </div>
   <div class="panel">
@@ -108,9 +109,11 @@ h2{font-size:24px;margin:0 0 8px}
   <div class="rules">
     Танки стоять на пагорбах і стріляють по черзі. Виставляєш <b>кут і силу</b>, дивишся на <b>вітер</b> і бахаєш.<br>
     Можна просто <b>тягнути пальцем по полю</b>: куди тягнеш, туди і ствол, далі від танка значить сильніше.<br>
-    У кожного <b>10 пострілів</b> і <b>10 випадкових спецснарядів</b> на бій, з них 5 наші газові: пломба, боржник, аварійка 104, Петрович-нюхач, приціл та інші. Тисни на назву зброї, щоб побачити весь арсенал. Очки дають за шкоду суперникові. Влучив у себе: очки йдуть суперникові 😅
+    У кожного <b>10 пострілів</b> і <b>10 випадкових спецснарядів</b> на бій, з них 5 наші газові: пломба, боржник, аварійка 104, Петрович-нюхач, приціл та інші. Тисни на назву зброї, щоб побачити весь арсенал. Очки дають за шкоду суперникові. Влучив у себе: очки йдуть суперникові 😅<br>
+    На <b>полігоні</b> видно дугу польоту, є вся зброя, а Дуденко не відстрілюється. Рейтинг там не рахується.
   </div>
   <button class="go" id="vsBot">Грати з Дуденком 🤖</button>
+  <button class="go ghost" id="train">🎯 Полігон: видно дугу польоту</button>
   <button class="callbtn" id="callBtn">📨 Покликати колегу особисто</button>
   <div class="lobby" id="lobby"><h3>Онлайн у службі</h3><div class="empty">Підключаюсь…</div></div>
   <div id="topStart" style="width:100%;max-width:420px"></div>
@@ -293,13 +296,15 @@ function newGame(opts) {
     x: i ? WW - 55 : 55, y: 0, a: i ? 135 : 45, p: 60, score: 0, moves: MOVES, shots: 0, w: 0,
     ammo: loadout(opts.seed), frozen: 0, sealed: 0, lowgas: 0, helmet: 0, blind: 0, col: i ? ['#ff7a2e', '#9c3f0e'] : ['#f2c230', '#9a7a12'],
   });
-  Gm = { mode: opts.mode, mid: opts.mid, seed: opts.seed, opp: opts.opp, turn: 0, phase: 'aim', projs: [], players: [mk(0, opts.p0), mk(1, opts.p1)], timer: 45, pending: [], said: '' };
+  Gm = { train: !!opts.train, mode: opts.mode, mid: opts.mid, seed: opts.seed, opp: opts.opp, turn: 0, phase: 'aim', projs: [], players: [mk(0, opts.p0), mk(1, opts.p1)], timer: 45, pending: [], said: '' };
   for (const pl of Gm.players) pl.y = gAt(pl.x);
+  if (Gm.train) for (const w of WEAPONS) if (!w.hidden) Gm.players[0].ammo[w.id] = 99;
+  $('newField').hidden = !Gm.train;
   setWind();
   anim.parts = []; anim.booms = []; anim.floats = []; anim.trail = [];
   $('start').classList.remove('on'); $('over').classList.remove('on');
   resize(); ui();
-  say(Gm.players[0].me ? 'Твій постріл першим!' : `Першим стріляє ${Gm.players[0].name}`);
+  say(Gm.train ? '🎯 Полігон: пробуй будь-яку зброю' : Gm.players[0].me ? 'Твій постріл першим!' : `Першим стріляє ${Gm.players[0].name}`);
   if (cur().bot) setTimeout(botTurn, 1300);
 }
 const cur = () => Gm.players[Gm.turn % 2];
@@ -317,7 +322,7 @@ function fire(a, p, wid) {
   const rad = a * Math.PI / 180, v = p * .11 * (wid === 'sniper' ? 1.5 : 1);
   const bx = pl.x + Math.cos(rad) * 19, by = pl.y - 13 - Math.sin(rad) * 19;
   const spread = wid === 'triple' ? [-4, 0, 4] : wid === 'five' ? [-8, -4, 0, 4, 8] : [0];
-  Gm.shotP = p;
+  Gm.shotP = p; Gm.lastW = WEAPONS.findIndex((q) => q.id === wid);
   Gm.projs = spread.map((d) => { const rr = (a + d) * Math.PI / 180; return { x: bx, y: by, vx: Math.cos(rr) * v, vy: -Math.sin(rr) * v, w: wid, owner: pl.i, mode: 'fly', t: 0 }; });
   Gm.phase = 'fly'; Gm.stepAcc = 0; anim.trail = [];
   SFX.shot(); haptic('medium');
@@ -607,6 +612,11 @@ function endTurn() {
   pl.frozen = pl.sealed = pl.lowgas = pl.blind = 0; op.helmet = 0;
   if (Gm.mode === 'online' && pl.me) net.send('sync', { mid: Gm.mid, t: Gm.turn, g: Array.from(ground, (v) => Math.round(v * 10)), s: Gm.players.map((q) => q.score), y: Gm.players.map((q) => Math.round(q.y * 10)), x: Gm.players.map((q) => Math.round(q.x * 10)), fz: Gm.players.map((q) => q.frozen ? 1 : 0), st: Gm.players.map((q) => [q.sealed, q.lowgas, q.helmet, q.blind]) });
   if (Gm.pendingSync && Gm.pendingSync.t === Gm.turn) applySync(Gm.pendingSync);
+  if (Gm.train) { // на полігоні стріляєш тільки ти, зброя не закінчується
+    Gm.turn += 2; op.frozen = op.sealed = op.lowgas = op.blind = 0; pl.moves = op.moves = MOVES; pl.shots = 0;
+    for (const w of WEAPONS) if (!w.hidden) pl.ammo[w.id] = 99;
+    pl.w = Gm.lastW || 0; Gm.force = 0; Gm.phase = 'aim'; setWind(); ui(); return;
+  }
   Gm.turn++;
   if (Gm.players.every((q) => q.shots >= SHOTS)) return gameOver();
   Gm.phase = 'aim'; Gm.timer = 45; Gm.idle = 0; setWind();
@@ -635,6 +645,7 @@ function gameOver(reason) {
   setTimeout(() => $('over').classList.add('on'), 900);
   // очки рейтингу: перемога онлайн 3, над Дуденком 1, нічия онлайн 1
   const pts = Gm.mode === 'online' ? (draw ? 1 : win ? 3 : 0) : (win && !draw ? 1 : 0);
+  if (Gm.train) { $('overS').innerHTML += '<div style="justify-content:center;color:#5fd38d">🎯 Тренування, рейтинг не рахується</div>'; $('topEnd').className = ''; $('topEnd').innerHTML = ''; return; }
   $('overS').innerHTML += `<div style="justify-content:center;color:#5fd38d">${pts ? `+${pts} до рейтингу перемог` : 'Без очок у рейтинг'}</div>`;
   $('topEnd').className = ''; $('topEnd').innerHTML = '';
   Rating.submit('artillery2', pts).then((r) => {
@@ -789,10 +800,11 @@ $('quit').onclick = () => {
   if (Gm.mode === 'online' && Gm.phase !== 'over') net.send('leave', { mid: Gm.mid, to: Gm.opp });
   Gm.phase = 'over'; Gm = null; $('start').classList.add('on'); drawLobby();
 };
-$('vsBot').onclick = () => { audio(); newGame({ mode: 'bot', seed: Math.floor(Math.random() * 1e9), p0: { id: 'me', name: net ? net.me.name : 'Ти', me: true }, p1: { id: 'bot', name: 'Дуденко 🤖', bot: true } }); };
+const playBot = (train) => { audio(); newGame({ mode: 'bot', train, seed: Math.floor(Math.random() * 1e9), p0: { id: 'me', name: net ? net.me.name : 'Ти', me: true }, p1: { id: 'bot', name: train ? 'Дуденко 🎯' : 'Дуденко 🤖', bot: true } }); };
+$('vsBot').onclick = () => playBot(false); $('train').onclick = () => playBot(true); $('newField').onclick = () => { if (Gm && Gm.train && Gm.phase === 'aim') playBot(true); };
 $('again').onclick = () => {
   if (Gm && Gm.mode === 'online') { const id = Gm.opp, n = other(me()).name; $('over').classList.remove('on'); $('start').classList.add('on'); Gm = null; challenge(id, n); }
-  else $('vsBot').onclick();
+  else playBot(!!(Gm && Gm.train));
 };
 $('toMenu').onclick = () => { Gm = null; $('over').classList.remove('on'); $('start').classList.add('on'); drawLobby(); Rating.load('artillery2').then(menuTop); };
 
@@ -836,7 +848,7 @@ function ui() {
   $('p0').style.color = a.col[0]; $('p1').style.color = b.col[0];
   $('p0').classList.toggle('on', c0 === a); $('p1').classList.toggle('on', c0 === b);
   $('wind').textContent = Gm.wind === 0 ? 'штиль' : `вітер ${Gm.wind < 0 ? '←' : ''} ${Math.abs(Gm.wind)} ${Gm.wind > 0 ? '→' : ''}`;
-  $('shots').textContent = `постріл ${Math.min(SHOTS, Math.floor(Gm.turn / 2) + 1)} з ${SHOTS}`;
+  $('shots').textContent = Gm.train ? `🎯 полігон · ${Gm.turn / 2 + 1}` : `постріл ${Math.min(SHOTS, Math.floor(Gm.turn / 2) + 1)} з ${SHOTS}`;
   const show = me() || c0, w = WEAPONS[c0.w];
   $('weap').innerHTML = `${w.e} ${w.name} <span style="color:#a49dd0">${c0.ammo[w.id] >= 99 ? '∞' : '×' + c0.ammo[w.id]}</span><small style="display:block;font:500 9.5px 'JetBrains Mono',monospace;color:#a49dd0;letter-spacing:0;text-transform:none;margin-top:2px">${w.d}</small>`;
   $('ang').textContent = c0.a + '°'; $('pow').textContent = c0.p; $('moves').textContent = c0.moves;
@@ -960,11 +972,12 @@ function draw(now, dt) {
   // приціл
   if (canAct()) {
     const p = cur(), rad = p.a * Math.PI / 180, L = 16 + p.p * .55;
-    if (WEAPONS[p.w].id === 'scope') {
-      let sx = p.x + Math.cos(rad) * 19, sy = p.y - 13 - Math.sin(rad) * 19, vx = Math.cos(rad) * p.p * .11, vy = -Math.sin(rad) * p.p * .11;
+    if (Gm.train || WEAPONS[p.w].id === 'scope') {
+      const sn = WEAPONS[p.w].id === 'sniper', gk = sn ? .3 : 1, sv = sn ? .165 : .11;
+      let sx = p.x + Math.cos(rad) * 19, sy = p.y - 13 - Math.sin(rad) * 19, vx = Math.cos(rad) * p.p * sv, vy = -Math.sin(rad) * p.p * sv;
       ctx.fillStyle = '#7CFC9A';
       for (let k = 0; k < 900; k++) {
-        vy += G; vx += Gm.wind * WINDK; sx += vx; sy += vy;
+        vy += G * gk; vx += Gm.wind * WINDK * gk; sx += vx; sy += vy;
         if (sx < 0 || sx > WW) break;
         if (sy >= gAt(sx)) { ctx.strokeStyle = '#7CFC9A'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, gAt(sx), 9, 0, 7); ctx.moveTo(sx - 13, gAt(sx)); ctx.lineTo(sx + 13, gAt(sx)); ctx.moveTo(sx, gAt(sx) - 13); ctx.lineTo(sx, gAt(sx) + 13); ctx.stroke(); break; }
         if (k % 4 === 0) ctx.fillRect(sx - 1, sy - 1, 2.2, 2.2);
