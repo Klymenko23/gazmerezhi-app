@@ -225,6 +225,14 @@ const WEAPONS = [
   { id: 'geyser', name: 'Прорив води', e: '⛲', r: 14, dmg: 24, fresh: 1, d: 'Підкидає танк високо вгору' },
   { id: 'santa', name: 'Дід Мороз', e: '🎅', r: 6, dmg: 3, fresh: 1, d: 'Пролітає над суперником і скидає 6 подарунків' },
   { id: 'snowball', name: 'Снігова куля', e: '⛄', r: 14, dmg: 16, fresh: 1, d: 'Котиться до суперника, росте і б\'є дедалі сильніше' },
+  { id: 'alarm', name: 'Будильник Дуденка', e: '⏰', r: 34, dmg: 45, fresh: 1, d: 'Цокає в землі й вибухне, коли вистрілить суперник. Він може втекти' },
+  { id: 'copy', name: 'Ксерокс', e: '🖨️', r: 0, dmg: 0, fresh: 1, d: 'Копіює останню зброю суперника' },
+  { id: 'riser', name: 'Пуск стояка', e: '🏗️', r: 0, dmg: 20, fresh: 1, d: 'З землі виростає стояк і піднімає танк угору' },
+  { id: 'dozer', name: 'Екскаватор', e: '🚜', r: 20, dmg: 26, fresh: 1, d: 'Їде рівно до суперника і зрізає гору наскрізь' },
+  { id: 'cat', name: 'Службовий кіт', e: '🐈', r: 12, dmg: 9, fresh: 1, d: 'До 7 стрибків до суперника, дряпає на кожному' },
+  { id: 'magnet', name: 'Магніт', e: '🧲', r: 22, dmg: 30, fresh: 1, d: 'Пролітає поруч із танком і притягується до нього' },
+  { id: 'bees', name: 'Рій перевіряльників', e: '🐝', r: 5, dmg: 2, fresh: 1, d: '8 бджіл кружляють і жалять суперника' },
+  { id: 'bonus', name: 'Премія 7%', e: '💰', r: 24, dmg: 20, fresh: 1, d: '+7 очок у будь-якому разі, навіть якщо промазав' },
   // частинки інших снарядів
   { id: 'dbomb', name: '', r: 14, dmg: 13, hidden: true }, { id: 'present', name: '', r: 13, dmg: 11, hidden: true },
   { id: 'burner', name: '', r: 15, dmg: 15, hidden: true }, { id: 'pan', name: '', r: 12, dmg: 11, hidden: true },
@@ -236,7 +244,7 @@ const WEAPONS = [
   { id: 'link', name: '', r: 18, dmg: 15, hidden: true }, { id: 'spark', name: '', r: 10, dmg: 7, hidden: true },
   { id: 'hop', name: '', r: 12, dmg: 8, hidden: true },
 ];
-const ICONS = { drone: '🚁', dbomb: '💣', pressure: '🌡️', lunch: '🍲', report: '📝', valve: '🎡', geyser: '💧', santa: '🎅', present: '🎁',  seal: '🔒', cutoff: '🚱', dvk: '📋', meter: '📟', tariff: '📈', stove: '🍳', wrench: '🔧', wife: '📞', pan: '🍳', debtor: '🧾', sniffer: '👷', swap: '💼', helmet: '⛑️' };
+const ICONS = { alarm: '⏰', riser: '🏗️', dozer: '🚜', cat: '🐈', magnet: '🧲', bees: '🐝', bee: '🐝', bonus: '💰',  drone: '🚁', dbomb: '💣', pressure: '🌡️', lunch: '🍲', report: '📝', valve: '🎡', geyser: '💧', santa: '🎅', present: '🎁',  seal: '🔒', cutoff: '🚱', dvk: '📋', meter: '📟', tariff: '📈', stove: '🍳', wrench: '🔧', wife: '📞', pan: '🍳', debtor: '🧾', sniffer: '👷', swap: '💼', helmet: '⛑️' };
 const PICKABLE = WEAPONS.filter((w) => !w.hidden && w.id !== 'shell');
 const WMAP = Object.fromEntries(WEAPONS.map((w) => [w.id, w]));
 
@@ -318,12 +326,16 @@ function fire(a, p, wid) {
   pl.a = a; pl.p = p; pl.shots++;
   if (wid !== 'shell') pl.ammo[wid] = Math.max(0, (pl.ammo[wid] || 0) - 1);
   if (!(pl.ammo[WEAPONS[pl.w].id] > 0)) pl.w = 0;
+  if (wid === 'copy') { wid = other(pl).last || 'big'; Gm.note = `🖨️ Скопійовано: ${WMAP[wid].e} ${WMAP[wid].name}`; }
+  pl.last = wid;
   Gm.srng = mulberry(Gm.seed + Gm.turn * 31 + 7);
   const rad = a * Math.PI / 180, v = p * .11 * (wid === 'sniper' ? 1.5 : 1);
   const bx = pl.x + Math.cos(rad) * 19, by = pl.y - 13 - Math.sin(rad) * 19;
   const spread = wid === 'triple' ? [-4, 0, 4] : wid === 'five' ? [-8, -4, 0, 4, 8] : [0];
   Gm.shotP = p; Gm.lastW = WEAPONS.findIndex((q) => q.id === wid);
   Gm.projs = spread.map((d) => { const rr = (a + d) * Math.PI / 180; return { x: bx, y: by, vx: Math.cos(rr) * v, vy: -Math.sin(rr) * v, w: wid, owner: pl.i, mode: 'fly', t: 0 }; });
+  for (const m of Gm.mines || []) if (m.owner !== pl.i || Gm.train) Gm.projs.push({ x: m.x, y: m.y, vx: 0, vy: 0, w: 'alarm', owner: m.owner, mode: 'delay', cnt: 70, t: 0, ring: 1 });
+  Gm.mines = (Gm.mines || []).filter((m) => m.owner === pl.i && !Gm.train);
   Gm.phase = 'fly'; Gm.stepAcc = 0; anim.trail = [];
   SFX.shot(); haptic('medium');
   for (let k = 0; k < 10; k++) anim.parts.push({ x: bx, y: by, vx: Math.cos(rad) * (1 + Math.random() * 2) + (Math.random() - .5), vy: -Math.sin(rad) * (1 + Math.random() * 2) + (Math.random() - .5), t: 1, c: '#ccc', s: 3 });
@@ -408,6 +420,20 @@ function impact(pr, x, y) {
     [1050, 1050, 1050, 1250, 830, 930, 1050].forEach((f, k) => tone(f, f, .08, 'triangle', .05, k * .13));
     Gm.note = rnd(['🎅 Хо-хо-хо! Премію привіз', '🎅 Хто не здав звіт, тому вуглинка']); return;
   }
+  if (w === 'alarm') { (Gm.mines = Gm.mines || []).push({ x, y: gAt(x), owner: pr.owner }); tone(1200, 1200, .08, 'square', .05); Gm.note = '⏰ Цок-цок… тікай звідти!'; return; }
+  if (w === 'riser') {
+    for (const pl of Gm.players) if (Math.abs(pl.x - x) < 22 && Math.abs(pl.y - y) < 40) hurt(pl, 20, pr.owner);
+    for (let k = -13; k <= 13; k++) { const xi = Math.round(x) + k; if (xi >= 0 && xi < WW) ground[xi] = Math.max(60, Math.min(ground[xi], y + 6) - 110); }
+    for (const pl of Gm.players) if (Math.abs(pl.x - x) < 22) pl.y = Math.min(pl.y, gAt(pl.x));
+    terrainDirty = true; Gm.shake = 10; anim.booms.push({ x, y: y - 50, r: 34, t: 1, dirt: true }); tone(80, 320, .7, 'sawtooth', .08); Gm.note = rnd(['🏗️ Стояк запущено!', '🏗️ Тиск пішов, поверх дев\'ятий']); return;
+  }
+  if (w === 'dozer') { pr.mode = 'dozer'; pr.wk = 0; const o = other(Gm.players[pr.owner]); pr.dir = Math.sign(o.x - x) || 1; pr.x = x; pr.y = Math.max(y, o.y); pr.y0 = gAt(x); Gm.projs2.push(pr); return; }
+  if (w === 'cat') {
+    explode(x, y, w, pr.owner); pr.hops = (pr.hops || 0) + 1;
+    if (pr.hops < 7) { const o = other(Gm.players[pr.owner]), dx = o.x - x; pr.vy = -4; pr.vx = Math.max(-1.3, Math.min(1.3, dx / 66)); pr.x = Math.max(3, Math.min(WW - 3, x)); pr.y = Math.min(gAt(pr.x), y) - 14; pr.t = 0; pr.jump = 1; Gm.projs2.push(pr); tone(700, 1100, .12, 'triangle', .05); } else Gm.note = '🐈 Мяу. Кіт пішов по своїх справах';
+    return;
+  }
+  if (w === 'bees') { explode(x, y, w, pr.owner); for (let k = 0; k < 8; k++) Gm.projs2.push({ x, y: y - 10, vx: 0, vy: 0, w: 'bee', owner: pr.owner, mode: 'bee', t: -k * 7, ph: R() * 6.28, rr: 18 + R() * 16 }); return; }
   if (w === 'van') { pr.mode = 'drive'; pr.wk = 0; pr.dir = Math.sign(other(Gm.players[pr.owner]).x - x) || 1; pr.x = x; pr.y = gAt(x); Gm.projs2.push(pr); return; }
   if (w === 'snowball') { pr.mode = 'roll'; pr.y = gAt(pr.x); pr.t = 0; pr.dir = Math.sign(other(Gm.players[pr.owner]).x - x) || 1; Gm.projs2.push(pr); return; }
   if (w === 'stove') { explode(x, y, w, pr.owner); [-36, -12, 12, 36].forEach((o, k) => sub({ x: x + o, y, vx: 0, vy: 0, w: 'burner', mode: 'delay', cnt: 10 + k * 9 })); return; }
@@ -433,6 +459,7 @@ function impact(pr, x, y) {
   if (w === 'roller') { pr.mode = 'roll'; pr.y = gAt(pr.x); Gm.projs2.push(pr); return; }
   explode(x, y, w, pr.owner);
   if (w === 'freeze') for (const pl of Gm.players) if (Math.hypot(pl.x - x, pl.y - 8 - y) < 46) { pl.frozen = 1; anim.floats.push({ x: pl.x, y: pl.y - 48, t: 2, txt: '❄️ заморожено', c: '#bfe8ff' }); }
+  if (w === 'bonus') { const me0 = Gm.players[pr.owner]; me0.score += 7; anim.floats.push({ x: me0.x, y: me0.y - 40, t: 1.8, txt: '💰 +7 премія', c: '#7CFC9A' }); Gm.note = '💰 7% нараховано'; }
   if (w === 'lunch') for (const pl of Gm.players) if (near(pl, x, y, 44)) { pl.moves = 0; anim.floats.push({ x: pl.x, y: pl.y - 48, t: 2, txt: '🍲 на обіді', c: '#ffd34d' }); }
   if (w === 'report') for (const pl of Gm.players) if (near(pl, x, y, 44)) { pl.blind = 1; anim.floats.push({ x: pl.x, y: pl.y - 48, t: 2, txt: '📝 пише пояснювальну', c: '#fff' }); }
   if (w === 'valve') { const a = Gm.players[pr.owner], o = other(a); Gm.force = (Math.sign(o.x - a.x) || 1) * 10; Gm.note = '🎡 Вентиль перекручено: вітер проти суперника'; }
@@ -466,7 +493,22 @@ function simStep() {
   const out = Gm.projs2;
   for (const pr of Gm.projs) {
     pr.t++;
-    if (pr.mode === 'delay') { if (--pr.cnt <= 0) { const xx = Math.max(1, Math.min(WW - 2, pr.x)); explode(xx, gAt(xx) - 2, pr.w, pr.owner); if (pr.w === 'burner') anim.booms.push({ x: xx, y: gAt(xx), r: 14, t: 1, flame: true }); } else out.push(pr); continue; }
+    if (pr.mode === 'delay') { if (pr.ring && pr.cnt % 12 === 0) tone(1400, 1400, .05, 'square', .04); if (--pr.cnt <= 0) { const xx = Math.max(1, Math.min(WW - 2, pr.x)); explode(xx, gAt(xx) - 2, pr.w, pr.owner); if (pr.w === 'alarm') Gm.note = '⏰ Дзинь! Дуденко прокинувся'; if (pr.w === 'burner') anim.booms.push({ x: xx, y: gAt(xx), r: 14, t: 1, flame: true }); } else out.push(pr); continue; }
+    if (pr.mode === 'dozer') {
+      pr.wk++; const o = other(Gm.players[pr.owner]); pr.y0 += (pr.y - pr.y0) * .06; pr.x += pr.dir * 1.8;
+      for (let k = -9; k <= 9; k++) { const xi = Math.round(pr.x) + k; if (xi >= 0 && xi < WW && ground[xi] < pr.y0) ground[xi] = pr.y0; } terrainDirty = true;
+      if (pr.wk % 4 === 0) anim.parts.push({ x: pr.x + pr.dir * 10, y: pr.y0 - 8, vx: -pr.dir * Math.random() * 2, vy: -2 - Math.random() * 2, t: .8, c: rnd(['#6b4b2a', '#4fae32', '#8a6236']), s: 3 });
+      if (pr.wk % 9 === 0) tone(70, 60, .12, 'sawtooth', .04);
+      if (Math.abs(pr.x - o.x) < 12 || pr.wk > 300 || pr.x < 4 || pr.x > WW - 4) { explode(pr.x, Math.min(pr.y0, gAt(pr.x)) - 6, 'dozer', pr.owner); Gm.note = '🚜 Траншею під газопровід викопано'; } else out.push(pr);
+      continue;
+    }
+    if (pr.mode === 'bee') {
+      const o = other(Gm.players[pr.owner]); if (pr.t < 0) { out.push(pr); continue; }
+      const live = pr.t < 90 ? 1 : 0, tx = o.x + Math.cos(pr.ph + pr.t * .13) * pr.rr * live, ty = o.y - 14 + Math.sin(pr.ph + pr.t * .17) * pr.rr * live, d = Math.hypot(tx - pr.x, ty - pr.y) || 1, sp = Math.min(d, 3.4);
+      pr.x += (tx - pr.x) / d * sp; pr.y += (ty - pr.y) / d * sp;
+      if (pr.t > 90 && Math.hypot(o.x - pr.x, o.y - 10 - pr.y) < 10) { if (Math.sin(pr.ph) > -.55) { hurt(o, 3, pr.owner); tone(900, 1300, .06, 'sawtooth', .03); } } else if (pr.t < 400) out.push(pr);
+      continue;
+    }
     if (pr.mode === 'sleigh') {
       const o = other(Gm.players[pr.owner]); pr.x += pr.vx; pr.y = 70 + Math.sin(pr.t * .12) * 6;
       const goal = o.x - Math.sign(pr.vx) * (6 - pr.left) * -17 - Math.sign(pr.vx) * 42;
@@ -568,6 +610,10 @@ function simStep() {
       let ang = Math.atan2(pr.vy, pr.vx), d = Math.atan2(o.y - 8 - pr.y, o.x - pr.x) - ang;
       while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
       ang += Math.max(-.04, Math.min(.04, d)); pr.vx = Math.cos(ang) * sp; pr.vy = Math.sin(ang) * sp;
+    }
+    if (pr.w === 'magnet') {
+      const o = other(Gm.players[pr.owner]), dx = o.x - pr.x, dy = o.y - 8 - pr.y, d = Math.hypot(dx, dy);
+      if (d < 95) { pr.vx = pr.vx * .93 + dx / d * .75; pr.vy = pr.vy * .93 + dy / d * .75; }
     }
     if (pr.w === 'wrench' && !pr.back) {
       const o = other(Gm.players[pr.owner]), dir = Math.sign(o.x - Gm.players[pr.owner].x) || 1;
@@ -969,6 +1015,7 @@ function draw(now, dt) {
   const wx = WW / 2, wy = 112;
   if (Gm.wind) { ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + Gm.wind * 4, wy); ctx.stroke(); ctx.beginPath(); ctx.moveTo(wx + Gm.wind * 4, wy); ctx.lineTo(wx + Gm.wind * 4 - Math.sign(Gm.wind) * 5, wy - 4); ctx.lineTo(wx + Gm.wind * 4 - Math.sign(Gm.wind) * 5, wy + 4); ctx.fill(); }
   for (const pl of Gm.players) drawTank(pl);
+  for (const m of Gm.mines || []) { ctx.save(); ctx.translate(m.x + Math.sin(now / 45) * 1.2, gAt(m.x) - 7); ctx.font = '16px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText('⏰', 0, 0); ctx.restore(); }
   // приціл
   if (canAct()) {
     const p = cur(), rad = p.a * Math.PI / 180, L = 16 + p.p * .55;
@@ -994,6 +1041,8 @@ function draw(now, dt) {
     if (pr.mode === 'drive' || pr.mode === 'sleigh' || pr.w === 'van') { ctx.save(); ctx.translate(pr.x, pr.y - (pr.mode === 'drive' ? 8 : 0)); const dr = pr.dir || Math.sign(pr.vx) || 1; ctx.scale(-dr, 1); ctx.font = (pr.mode === 'sleigh' ? 24 : 20) + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText(pr.mode === 'sleigh' ? '🛷' : '🚒', 0, 0); if (pr.mode === 'sleigh') ctx.fillText('🎅', 2, -13); ctx.restore(); continue; }
     if (pr.w === 'snowball') { const rr = pr.mode === 'roll' ? 4 + Math.min(1, pr.t / 110) * 13 : 4; ctx.fillStyle = '#f4fbff'; ctx.strokeStyle = '#a9cfe6'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(pr.x, pr.y - (pr.mode === 'roll' ? rr : 0), rr, 0, 7); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(pr.x, pr.y - (pr.mode === 'roll' ? rr : 0), rr * .6, pr.t * .15, pr.t * .15 + 1.6); ctx.stroke(); continue; }
     if (pr.mode === 'drone') { ctx.font = '18px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText('🚁', pr.x, pr.y); continue; }
+    if (pr.mode === 'dozer') { ctx.save(); ctx.translate(pr.x, pr.y0 - 9); ctx.scale(-pr.dir, 1); ctx.font = '21px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText('🚜', 0, 0); ctx.restore(); continue; }
+    if (pr.mode === 'bee' || pr.w === 'cat') { ctx.save(); ctx.translate(pr.x, pr.y - (pr.w === 'cat' ? 4 : 0)); if (pr.vx > 0) ctx.scale(-1, 1); ctx.font = (pr.w === 'cat' ? 18 : 11) + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText(ICONS[pr.w], 0, 0); ctx.restore(); continue; }
     const ico = pr.mode === 'walk' ? '👷' : ICONS[pr.w];
     if (ico && pr.mode !== 'delay') { ctx.save(); ctx.translate(pr.x, pr.y - (pr.mode === 'walk' ? 8 + Math.abs(Math.sin(pr.wk * .25)) * 3 : 0)); if (pr.mode !== 'walk') ctx.rotate(pr.t * .18); ctx.font = (pr.mode === 'walk' ? 18 : 14) + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText(ico, 0, 0); ctx.restore(); continue; }
     if (pr.mode === 'tunnel') { ctx.fillStyle = 'rgba(200,154,91,.9)'; ctx.beginPath(); ctx.arc(pr.x, gAt(pr.x) - 1, 3, 0, 7); ctx.fill(); continue; }
@@ -1037,7 +1086,7 @@ function draw(now, dt) {
   }
 }
 
-Net.connect('artillery-5', onMsg).then((n) => {
+Net.connect('artillery-6', onMsg).then((n) => {
   net = n; drawLobby();
   const beat = () => { const busy = !!(Gm && Gm.phase !== 'over'); n.send('lob', { n: n.me.name, b: busy ? 1 : 0 }); drawLobby(); };
   beat(); setInterval(beat, 3000);
