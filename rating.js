@@ -21,7 +21,7 @@
       if (window.parent === window) return resolve({ top: [] });
       const id = ++seq; waiting[id] = resolve;
       window.parent.postMessage({ type: 'rating', kind, game, score, id }, '*');
-      setTimeout(() => { if (waiting[id]) { delete waiting[id]; resolve({ top: [] }); } }, 8000);
+      setTimeout(() => { if (waiting[id]) { delete waiting[id]; resolve({ top: [], error: 'сервер не відповів' }); } }, 25000);
     });
   }
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
