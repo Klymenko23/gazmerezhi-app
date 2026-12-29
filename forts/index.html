@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Штурм ГРП</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="../rating.js"></script>
+<script src="../net.js?2"></script>
+<script src="three.min.js"></script>
+<script src="world.js?1"></script>
+<style>
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+:root{--ink:#3a2210;--wood:#8a5a2c;--wood-d:#5e3a18;--paper:#fff3d8;--paper-d:#ecd6a6;--gold:#ffcb2e;--gold-d:#b97f00;--red:#e2352b;--green:#4fae32;--green-d:#2f7a18;--muted:#8a6b48}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#2aa7dc;color:var(--ink);font-family:Unbounded,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+button{font-family:inherit;color:inherit}
+[hidden]{display:none!important}
+#wrap{position:fixed;inset:0;display:flex;flex-direction:column}
+#field{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;display:block}
+.hud{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:8px;align-items:flex-start;pointer-events:none;z-index:2}
+.pl{flex:1;min-width:0;background:var(--paper);border:3px solid var(--wood-d);border-radius:14px;padding:5px 9px 7px;box-shadow:0 3px 0 rgba(58,34,16,.45)}
+.pl.on{border-color:var(--red)}
+.pl span{display:block;font-size:10.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .bar{height:9px;background:#c9ad7a;border-radius:5px;margin-top:4px;overflow:hidden}
+.pl .bar i{display:block;height:100%;background:var(--green);transition:width .4s}
+.pl.r{text-align:right}.pl.r .bar i{margin-left:auto}
+.mid{flex:none;width:92px;text-align:center;font-size:11px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(20,50,80,.75);line-height:1.45}
+.mid b{display:block;font-size:22px;line-height:1.05}
+.banner{position:absolute;left:12px;right:12px;top:74px;text-align:center;z-index:2;pointer-events:none;font-size:15px;font-weight:900;color:#fff;-webkit-text-stroke:5px #3a2210;paint-order:stroke fill;opacity:0;transition:opacity .25s;line-height:1.3}
+.banner.on{opacity:1}
+.fbtn{position:absolute;z-index:3;background:var(--paper);border:3px solid var(--wood-d);border-radius:12px;min-width:44px;height:40px;padding:0 10px;font-weight:800;font-size:11px;box-shadow:0 3px 0 rgba(58,34,16,.45)}
+.panel{background:repeating-linear-gradient(#96632f 0 34px,#8a5a2c 34px 36px);border-top:4px solid var(--wood-d);padding:9px 10px calc(10px + env(safe-area-inset-bottom));display:grid;gap:8px;position:relative}
+.strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -10px;padding:2px 10px 4px;touch-action:pan-x}
+.strip::-webkit-scrollbar{display:none}
+.it{flex:none;width:66px;background:var(--paper);border:3px solid var(--paper-d);border-radius:12px;padding:5px 2px 4px;text-align:center;font-size:9px;font-weight:800;line-height:1.2;box-shadow:0 3px 0 rgba(40,20,5,.5)}
+.it i{display:block;font-style:normal;font-size:21px;line-height:1.15;height:25px}
+.it i svg{width:24px;height:24px}
+.it b{display:block;font:700 11px 'JetBrains Mono',monospace;color:var(--gold-d);margin-top:1px}
+.it.sel{border-color:var(--red);transform:translateY(-2px)}
+.it.no{opacity:.45}
+.row{display:flex;gap:8px;align-items:stretch}
+.hint{color:var(--paper);font:700 11px/1.35 'JetBrains Mono',monospace;text-align:center;min-height:15px}
+.btn{flex:1;border:0;border-radius:13px;padding:13px 6px;font-weight:800;font-size:12px;background:var(--paper);box-shadow:0 4px 0 #b08d55}
+.btn:active,.go:active{transform:translateY(3px);box-shadow:none}
+.btn:disabled{opacity:.5}
+.btn.ok{background:#6fd044;box-shadow:0 4px 0 var(--green-d)}
+.btn.fire{background:var(--red);color:#fff;font-size:17px;font-weight:900;box-shadow:0 4px 0 #8c140d}
+.btn.fire:disabled{background:#a58d6f;box-shadow:0 4px 0 #6b5539}
+.ctl{flex:1;background:var(--paper);border-radius:13px;display:flex;align-items:center;justify-content:space-between;min-height:46px;box-shadow:0 4px 0 #b08d55;text-align:center;font:700 16px 'JetBrains Mono',monospace}
+.ctl small{display:block;font:700 9px 'JetBrains Mono',monospace;color:var(--muted)}
+.ctl button{width:44px;align-self:stretch;background:none;border:0;font:900 22px Unbounded,sans-serif;color:var(--red)}
+.ctl button:disabled{color:#c9ad7a}
+.overlay{position:fixed;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;overflow-y:auto;padding:22px 16px 26px;text-align:center;background:linear-gradient(rgba(18,70,120,.35),rgba(18,60,100,.72));touch-action:pan-y}
+.overlay.on{display:flex}
+.overlay::before,.overlay::after{content:'';margin:auto}
+h1{font-size:38px;line-height:1;margin:0 0 14px;font-weight:900;color:var(--gold);-webkit-text-stroke:9px var(--ink);paint-order:stroke fill}
+h2{font-size:23px;margin:0 0 10px;font-weight:900;color:#fff;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;line-height:1.2}
+.card{background:var(--paper);border:4px solid var(--wood-d);border-radius:16px;padding:12px 14px;width:100%;max-width:420px;text-align:left;font:500 12.5px/1.5 'JetBrains Mono',monospace;margin-bottom:12px}
+.card ol{margin:0;padding-left:20px}.card li{margin:3px 0}
+.card .l{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed #cdb283}.card .l:last-child{border:0}
+.go{width:100%;max-width:420px;background:var(--gold);border:0;border-radius:15px;padding:16px;font-weight:900;font-size:15px;box-shadow:0 5px 0 var(--gold-d);margin-bottom:12px}
+.go.alt{background:var(--paper);box-shadow:0 5px 0 #b08d55;font-size:13px;padding:13px}
+#lobby h3{margin:0 0 4px;font:800 12px Unbounded,sans-serif;color:var(--green-d)}
+#lobby .p{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px dashed #cdb283;font-weight:700}
+#lobby .p button{background:var(--red);color:#fff;border:0;border-radius:10px;padding:9px 12px;font:800 11px Unbounded,sans-serif}
+#lobby .busy,#lobby .empty{color:var(--muted)}
+.toast,#link{position:fixed;left:12px;right:12px;top:72px;z-index:9;background:var(--paper);border:4px solid var(--red);border-radius:16px;padding:12px;text-align:center;font-weight:800;font-size:13px;line-height:1.4;display:none;box-shadow:0 8px 26px rgba(20,40,60,.4)}
+#link{display:block;pointer-events:none;border-color:#ff9a1f}
+.toast.on{display:block}
+.toast .btns{display:flex;gap:8px;margin-top:10px}
+.toast button{flex:1;border:0;border-radius:11px;padding:12px;font-weight:800;font-size:12px;color:#fff}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="field">
+    <canvas id="c"></canvas>
+    <div id="hudAll" hidden>
+      <div class="hud">
+        <div class="pl" id="p0"><span id="n0"></span><div class="bar"><i id="h0"></i></div></div>
+        <div class="mid"><b id="timer"></b><div id="round"></div><div id="wind"></div></div>
+        <div class="pl r" id="p1"><span id="n1"></span><div class="bar"><i id="h1"></i></div></div>
+      </div>
+      <button class="fbtn" id="spy" style="left:8px;bottom:8px">🔭 Оглянути</button>
+      <button class="fbtn" id="quit" style="right:8px;bottom:8px">Вийти</button>
+    </div>
+    <div class="banner" id="banner"></div>
+  </div>
+  <div class="panel" id="buildP" hidden>
+    <div class="hint" id="bHint"></div>
+    <div class="strip" id="bStrip"></div>
+    <div class="row"><button class="btn" id="auto">🏗️ Збудувати за мене</button><button class="btn" id="fix">🔧 Залатати</button></div>
+    <div class="row"><button class="btn ok" id="ready">Готово, до бою!</button></div>
+  </div>
+  <div class="panel" id="fireP" hidden>
+    <div class="hint" id="fHint"></div>
+    <div class="strip" id="fStrip"></div>
+    <div class="row">
+      <div class="ctl"><button data-k="a" data-d="-1">−</button><div><small>кут</small><span id="ang"></span></div><button data-k="a" data-d="1">+</button></div>
+      <div class="ctl"><button data-k="p" data-d="-1">−</button><div><small>сила</small><span id="pow"></span></div><button data-k="p" data-d="1">+</button></div>
+    </div>
+    <div class="row"><button class="btn fire" id="fire">ВОГОНЬ!</button></div>
+  </div>
+</div>
+
+<div class="overlay on" id="start">
+  <h1>Штурм ГРП</h1>
+  <button class="go" id="vsBot">Штурмувати Дуденка</button>
+  <div class="card" id="lobby"><h3>Онлайн у службі</h3><div class="empty">Підключаюсь…</div></div>
+  <button class="go alt" id="callBtn">📨 Покликати колегу особисто</button>
+  <div class="card"><ol>
+    <li><b>Будуй</b> фортецю навколо начальника: тисни на клітинки, гроші видно над блоками.</li>
+    <li><b>Стріляй</b>: тягни пальцем по полю, далі тягнеш, сильніше стріляєш. Зважай на вітер.</li>
+    <li><b>Лагодь</b> стіни між раундами. Газові труби дають гроші, але вибухають.</li>
+    <li>Хто дістав чужого начальника, той переміг.</li>
+  </ol></div>
+  <div id="topStart" style="width:100%;max-width:420px"></div>
+</div>
+<div class="overlay" id="over">
+  <h2 id="overT"></h2>
+  <div class="card" id="overS"></div>
+  <button class="go" id="again">Ще раз</button>
+  <button class="go alt" id="toMenu">У меню</button>
+  <div id="topEnd" style="width:100%;max-width:420px"></div>
+</div>
+<div id="link" hidden></div>
+<div class="toast" id="toast"><div id="toastT"></div><div class="btns" id="toastB"></div></div>
+<script src="game.js?1"></script>
+</body>
+</html>
