@@ -18,12 +18,13 @@
   function connect(room, onMsg) {
     const me = who();
     const peers = new Map();
-    let send = () => {}, status = 'offline';
+    let send = () => {}, status = 'offline', live = () => status === 'online', reopen = () => {};
     const api = {
       me, peers,
       get status() { return status; },
       send: (t, d) => send({ t, f: me.id, d }),
       humans: () => peers.size + 1,
+      live: () => !api.cut && live(),
       isHost: () => { for (const id of peers.keys()) if (id < me.id) return false; return true; },
       names: () => [me.name, ...[...peers.values()].map((p) => p.name)],
     };
@@ -35,10 +36,15 @@
       else { p.last = performance.now(); if (m.t === 'hb' && m.d && m.d.n) p.name = m.d.n; }
       if (m.t !== 'hb') onMsg(m);
     }
+    let beatAt = Date.now(), badAt = 0;
     setInterval(() => {
+      // гру згортали: за цей час ніхто не "зник", просто ми не слухали
+      const t = Date.now(), slept = t - beatAt > 5000; beatAt = t;
+      if (slept) for (const p of peers.values()) p.last = performance.now();
+      if (live()) badAt = 0; else if (!badAt) badAt = t; else if (t - badAt > 8000) { badAt = t; reopen(); }
       api.send('hb', { n: me.name });
       const now = performance.now();
-      for (const [id, p] of peers) if (now - p.last > 6000) { peers.delete(id); onMsg({ t: 'bye', f: id }); }
+      for (const [id, p] of peers) if (now - p.last > 6000) { peers.delete(id); onMsg({ t: 'bye', f: id, d: { x: 1 } }); }
     }, 2000);
     window.addEventListener('pagehide', () => api.send('bye', {}));
 
@@ -47,26 +53,39 @@
       if (local || !window.supabase) {
         if (local && window.BroadcastChannel) {
           const bc = new BroadcastChannel('net-' + room);
-          bc.onmessage = (e) => got(e.data);
-          send = (m) => bc.postMessage(m); status = 'online';
+          bc.onmessage = (e) => { if (!api.cut) got(e.data); };
+          send = (m) => { if (!api.cut) bc.postMessage(m); }; status = 'online';
         }
         return resolve(api);
       }
       let done = false;
       const finish = () => { if (!done) { done = true; resolve(api); } };
-      try {
-        const sb = window.supabase.createClient(SB_URL, SB_KEY, { realtime: { params: { eventsPerSecond: 30 } } });
-        const ch = sb.channel('vbgo-' + room, { config: { broadcast: { self: false, ack: false } } });
-        ch.on('broadcast', { event: 'm' }, (e) => got(e.payload));
-        ch.subscribe((st) => {
-          if (st === 'SUBSCRIBED') {
-            status = 'online';
-            send = (m) => { ch.send({ type: 'broadcast', event: 'm', payload: m }); };
-            api.send('hb', { n: me.name });
-            finish();
-          } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') { status = 'offline'; finish(); }
-        });
-      } catch (e) { finish(); }
+      let sb = null, gen = 0, openAt = 0;
+      const open = () => {
+        const g = ++gen; openAt = Date.now();
+        if (sb) try { sb.realtime.disconnect(); } catch (e) {}
+        try {
+          const c = sb = window.supabase.createClient(SB_URL, SB_KEY, {
+            auth: { persistSession: false, autoRefreshToken: false },
+            realtime: { params: { eventsPerSecond: 30 }, heartbeatIntervalMs: 5000 },
+          });
+          const ch = c.channel('vbgo-' + room, { config: { broadcast: { self: false, ack: false } } });
+          ch.on('broadcast', { event: 'm' }, (e) => { if (g === gen) got(e.payload); });
+          live = () => ch.state === 'joined' && c.realtime.isConnected();
+          send = (m) => { if (live()) ch.send({ type: 'broadcast', event: 'm', payload: m }); };
+          ch.subscribe((st) => {
+            if (g !== gen) return;
+            if (st === 'SUBSCRIBED') { status = 'online'; api.send('hb', { n: me.name }); finish(); }
+            else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') { status = 'offline'; finish(); }
+          });
+        } catch (e) { finish(); }
+      };
+      reopen = () => { if (!document.hidden && Date.now() - openAt > 4000) open(); };
+      open();
+      // після згортання чи зміни Wi-Fi на мобільний старе з'єднання часто мертве, відкриваємо нове
+      let hidAt = 0;
+      document.addEventListener('visibilitychange', () => { if (document.hidden) hidAt = Date.now(); else if (hidAt && Date.now() - hidAt > 5000) reopen(); });
+      window.addEventListener('online', reopen);
       setTimeout(finish, 6000);
     });
   }
