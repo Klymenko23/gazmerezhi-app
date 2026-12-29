@@ -11,6 +11,7 @@
 <script src="../rating.js"></script>
 <script src="../net.js?2"></script>
 <style>
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root{--bg:#0d0b1f;--panel:#17142e;--line:#2e2856;--text:#f0edff;--muted:#a49dd0;--gold:#f2c230;--gold-d:#a8820f;--orange:#ff7a2e;--green:#5fd38d;--red:#ff5a4e}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Unbounded,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -18,11 +19,11 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-famil
 #field{flex:1;position:relative;min-height:0;background:#07051a}
 canvas{position:absolute;display:block}
 .hudbar{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:8px 10px;pointer-events:none;z-index:2}
-.pl{font:800 11px Unbounded,sans-serif;line-height:1.25;width:34%;overflow:hidden}
+.pl{font:800 11px Unbounded,sans-serif;line-height:1.25;width:34%}
 .pl span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl b{display:block;font:900 22px 'JetBrains Mono',monospace}
 .pl.r{text-align:right}
-.pl.on{text-shadow:0 0 12px currentColor}
+.pl.on b{text-shadow:0 0 12px currentColor}
 .mid{flex:1;text-align:center;font:700 10px/1.4 'JetBrains Mono',monospace;color:var(--muted)}
 .mid .w{font-size:13px;color:var(--text)}
 .mid .tm{color:var(--gold);font-size:12px}
@@ -275,7 +276,11 @@ function genTerrain(seed) {
   // бугор посередині, щоб не стріляти по прямій
   const mx = WW / 2 + (r() - .5) * 60, mh = 70 + r() * 90;
   for (let x = 0; x < WW; x++) ground[x] = Math.max(WH * .3, ground[x] - mh * Math.exp(-(((x - mx) / 70) ** 2)));
-  for (const px of [55, WW - 55]) { const h = ground[px]; for (let x = px - 14; x <= px + 14; x++) ground[x] = h; }
+  // рівний майданчик під танком, краї плавно переходять у схил
+  for (const px of [55, WW - 55]) {
+    const h = ground[px];
+    for (let x = px - 46; x <= px + 46; x++) { const k = Math.max(0, (Math.abs(x - px) - 14) / 32), q = k * k * (3 - 2 * k); ground[x] = h + (ground[x] - h) * q; }
+  }
   terrainDirty = true;
 }
 const gAt = (x) => ground[Math.max(0, Math.min(WW - 1, Math.round(x)))];
@@ -820,7 +825,14 @@ function onMsg(m) {
     lobby.set(m.f, { name: d.n, busy: d.b, last: performance.now() }); drawLobby(); return; }
   if (m.t === 'bye') { lobby.delete(m.f); drawLobby(); return; }
   if (d.to && d.to !== net.me.id) return;
+  if (m.t === 'can') { if (invite && invite.mid === d.mid) { invite = null; hideToast(); } return; }
   if (m.t === 'inv') {
+    // обидва натиснули одночасно: діє виклик того, в кого менший id, без зайвих питань
+    if (pendingInv && pendingInv.to === m.f) {
+      if (net.me.id < m.f) { sendInv(); return; }
+      invite = { from: m.f, name: d.n, mid: d.mid, seed: d.seed }; hideToast(); accept(); return;
+    }
+    if (Gm && Gm.mid === d.mid) { net.send('acc', { to: m.f, mid: d.mid, n: net.me.name }); return; }
     if (Gm && Gm.phase !== 'over' && $('start').classList.contains('on') === false && $('over').classList.contains('on') === false) { net.send('dec', { to: m.f, mid: d.mid, busy: 1 }); return; }
     invite = { from: m.f, name: d.n, mid: d.mid, seed: d.seed };
     toast(`⚔️ ${esc(d.n)} викликає тебе на бій!`, [['Прийняти', '#5fd38d', () => accept()], ['Не зараз', '#3a3560', () => { net.send('dec', { to: invite.from, mid: invite.mid }); invite = null; }]]);
@@ -836,7 +848,12 @@ function onMsg(m) {
   if (!Gm || Gm.mode !== 'online' || d.mid !== Gm.mid) return;
   if (m.t === 'aim') { const o = Gm.players.find((q) => !q.me); if (Gm.phase === 'aim' && cur() === o) { o.a = d.a; o.p = d.p; o.w = d.w; ui(); } return; }
   if (m.t === 'leave') { if (Gm.phase !== 'over') gameOver('fled'); return; }
-  if (m.t === 'end') { if (Gm.phase !== 'over') gameOver('late'); return; }
+  if (m.t === 'end') {
+    if (Gm.phase === 'over') return;
+    if (Gm.turn || Rel.log[0] || Gm.got) return gameOver('late');
+    Gm = null; $('link').hidden = true; $('start').classList.add('on'); drawLobby(); // бій і не почався
+    toast('Виклик уже застарів, виклич ще раз', [['Ок', '#3a3560', null]]); return;
+  }
   if (m.t === 'sync') { if (d.t <= Gm.sy) return; Gm.sy = d.t; if (Gm.phase === 'aim' && d.t === Gm.turn - 1) applySync(d); else Gm.pendingSync = d; return; }
   if (m.t === 'mv' || m.t === 'fire') (Gm.inbox[d.t] = Gm.inbox[d.t] || [])[d.k] = m;
 }
@@ -869,14 +886,17 @@ setInterval(linkTick, 1000);
 let pendingInv = null;
 function challenge(id, name) {
   if (!lobby.has(id)) { toast(`${esc(name)} вже вийшов з гри`, [['Ок', '#3a3560', null]]); return; }
+  if (invite && invite.from === id) { hideToast(); accept(); return; } // він уже викликав першим
   pendingInv = { to: id, mid: net.me.id + ':' + Date.now(), seed: Math.floor(Math.random() * 1e9) };
-  net.send('inv', { to: id, n: net.me.name, mid: pendingInv.mid, seed: pendingInv.seed });
-  toast(`Чекаю, поки ${esc(name)} прийме виклик…`, [['Скасувати', '#3a3560', () => { pendingInv = null; }]]);
+  sendInv();
+  toast(`Чекаю, поки ${esc(name)} прийме виклик…`, [['Скасувати', '#3a3560', () => { if (pendingInv) net.send('can', { to: id, mid: pendingInv.mid }); pendingInv = null; }]]);
   const mid = pendingInv.mid;
-  setTimeout(() => { if (pendingInv && pendingInv.mid === mid) { pendingInv = null; toast(`${esc(name)} не відповів`, [['Ок', '#3a3560', null]]); } }, 30000);
+  setTimeout(() => { if (pendingInv && pendingInv.mid === mid) { net.send('can', { to: id, mid }); pendingInv = null; toast(`${esc(name)} не відповів`, [['Ок', '#3a3560', null]]); } }, 30000);
 }
+function sendInv() { net.send('inv', { to: pendingInv.to, n: net.me.name, mid: pendingInv.mid, seed: pendingInv.seed }); }
 function accept() {
-  const iv = invite; invite = null;
+  const iv = invite; invite = null; pendingInv = null;
+  if (!iv) { toast('Виклик уже скасовано, виклич ще раз', [['Ок', '#3a3560', null]]); return; }
   net.send('acc', { to: iv.from, mid: iv.mid, n: net.me.name });
   newGame({ mode: 'online', mid: iv.mid, seed: iv.seed, opp: iv.from, p0: { id: iv.from, name: iv.name }, p1: { id: net.me.id, name: net.me.name, me: true } });
 }
@@ -1201,7 +1221,7 @@ function draw(now, dt) {
   }
 }
 
-Net.connect('artillery-8', onMsg).then((n) => {
+Net.connect('artillery-9', onMsg).then((n) => {
   net = n; drawLobby();
   const beat = () => { const busy = !!(Gm && Gm.phase !== 'over'); n.send('lob', { n: n.me.name, b: busy ? 1 : 0 }); drawLobby(); };
   beat(); setInterval(beat, 3000);
