@@ -121,7 +121,7 @@ h2{font-size:24px;margin:0 0 8px}
   <div class="rules">
     Танки стоять на пагорбах і стріляють по черзі. Виставляєш <b>кут і силу</b>, дивишся на <b>вітер</b> і бахаєш.<br>
     Можна просто <b>тягнути пальцем по полю</b>: куди тягнеш, туди і ствол, далі від танка значить сильніше.<br>
-    У кожного <b>10 пострілів</b> і <b>10 випадкових спецснарядів</b> на бій, з них 5 наші: скріпки, степлер, пломба, аварійка 104, Петрович-нюхач та інші. Тисни на назву зброї, щоб побачити весь арсенал. Очки дають за шкоду суперникові. Влучив у себе: очки йдуть суперникові 😅<br>
+    У кожного <b>10 пострілів</b> і <b>10 випадкових спецснарядів</b> на бій, з них 6 завжди найцікавіші: відписка, спам у групу, скріпки, пломба, аварійка 104 та інші. Тисни на назву зброї, щоб побачити весь арсенал. Очки дають за шкоду суперникові. Влучив у себе: очки йдуть суперникові 😅<br>
     На <b>трьох</b> кожен сам за себе: торкнись імені вгорі, щоб обрати ціль для самонавідної зброї. Влучити можна в кого завгодно.<br>
     На <b>полігоні</b> видно дугу польоту, є вся зброя, а Дуденко не відстрілюється. Рейтинг там не рахується.
   </div>
@@ -253,6 +253,16 @@ const WEAPONS = [
   { id: 'pins', name: 'Канцелярські кнопки', e: '📍', r: 12, dmg: 10, fresh: 1, office: 1, d: 'Розсипає 6 кнопок. Хто проїде по них, отримає по 7' },
   { id: 'shredder', name: 'Шредер', e: '✂️', r: 24, dmg: 16, fresh: 1, office: 1, d: 'Влучив: знищує один випадковий спецснаряд суперника' },
   // частинки інших снарядів
+  { id: 'ruler', name: 'Лазерна рулетка', e: '📏', r: 6, dmg: 32, guest: 1, d: 'Промінь прямо в суперника, наскрізь через гору. Що товща гора, то слабше' },
+  { id: 'reply', name: 'Відписка', e: '📨', r: 18, dmg: 14, guest: 1, d: 'До твого ходу пряме влучання летить назад: «Ваше звернення перенаправлено»' },
+  { id: 'trainee', name: 'Практикант', e: '🎓', r: 24, dmg: 32, guest: 1, d: 'Наводить сам, твій кут не потрібен. Але він лише вчиться…' },
+  { id: 'backdoor', name: 'Чорний хід', e: '🚪', r: 26, dmg: 34, guest: 1, d: 'Вилітає за край поля і заходить з іншого боку. Через край б\'є сильніше' },
+  { id: 'shift', name: 'До кінця зміни', e: '⏱️', r: 46, dmg: 48, guest: 1, d: 'Стрибає по схилах 2 секунди, а тоді велике БАХ' },
+  { id: 'concrete', name: 'Рідкий бетон', e: '🪣', r: 14, dmg: 14, guest: 1, d: 'Стікає вниз і заливає ями. Хто поруч, той застряг і не їде' },
+  { id: 'snowfall', name: 'Снігопад', e: '🌨️', r: 10, dmg: 9, guest: 1, d: 'Замітає все поле. Суперники мерзнуть і наступного ходу не їдуть' },
+  { id: 'spam', name: 'Спам у групу', e: '📢', r: 20, dmg: 14, guest: 1, d: 'Влучив: наступний хід суперника завалено повідомленнями на весь екран' },
+  { id: 'sun', name: 'Факел до неба', e: '☀️', r: 66, dmg: 34, guest: 1, d: 'Величезний вибух на пів гори. Не стій поруч!' },
+  { id: 'crate', name: 'Посилка з профкому', e: '📦', r: 18, dmg: 12, guest: 1, d: 'Куди б не впала, отримуєш ще 2 випадкові спецснаряди' },
   { id: 'clip', name: '', r: 7, dmg: 5, hidden: true },
   { id: 'dbomb', name: '', r: 14, dmg: 13, hidden: true }, { id: 'present', name: '', r: 13, dmg: 11, hidden: true },
   { id: 'burner', name: '', r: 15, dmg: 15, hidden: true }, { id: 'pan', name: '', r: 12, dmg: 11, hidden: true },
@@ -264,7 +274,7 @@ const WEAPONS = [
   { id: 'link', name: '', r: 18, dmg: 15, hidden: true }, { id: 'spark', name: '', r: 10, dmg: 7, hidden: true },
   { id: 'hop', name: '', r: 12, dmg: 8, hidden: true },
 ];
-const ICONS = { clips: '📎', clip: '📎', stapler: '📎', stamp: '🔏', plane: '🛩️', corrector: '🖍️', chair: '🪑', punch: '⭕', pencil: '✏️', pins: '📍', shredder: '✂️',  alarm: '⏰', riser: '🏗️', dozer: '🚜', cat: '🐈', magnet: '🧲', bees: '🐝', bee: '🐝', bonus: '💰',  drone: '🚁', dbomb: '💣', pressure: '🌡️', lunch: '🍲', report: '📝', valve: '🎡', geyser: '💧', santa: '🎅', present: '🎁',  seal: '🔒', cutoff: '🚱', dvk: '📋', meter: '📟', tariff: '📈', stove: '🍳', wrench: '🔧', wife: '📞', pan: '🍳', debtor: '🧾', sniffer: '👷', swap: '💼', helmet: '⛑️' };
+const ICONS = { reply: '📨', trainee: '🎓', backdoor: '🚪', shift: '⏱️', concrete: '🪣', snowfall: '🌨️', spam: '📢', sun: '☀️', crate: '📦', clips: '📎', clip: '📎', stapler: '📎', stamp: '🔏', plane: '🛩️', corrector: '🖍️', chair: '🪑', punch: '⭕', pencil: '✏️', pins: '📍', shredder: '✂️',  alarm: '⏰', riser: '🏗️', dozer: '🚜', cat: '🐈', magnet: '🧲', bees: '🐝', bee: '🐝', bonus: '💰',  drone: '🚁', dbomb: '💣', pressure: '🌡️', lunch: '🍲', report: '📝', valve: '🎡', geyser: '💧', santa: '🎅', present: '🎁',  seal: '🔒', cutoff: '🚱', dvk: '📋', meter: '📟', tariff: '📈', stove: '🍳', wrench: '🔧', wife: '📞', pan: '🍳', debtor: '🧾', sniffer: '👷', swap: '💼', helmet: '⛑️' };
 const PICKABLE = WEAPONS.filter((w) => !w.hidden && w.id !== 'shell');
 const WMAP = Object.fromEntries(WEAPONS.map((w) => [w.id, w]));
 
@@ -309,6 +319,8 @@ function mound(cx, cy, r) {
   terrainDirty = true;
 }
 
+const SPAM = [['Дуденко', 'Всім доброго ранку! 🌞🌹☕'], ['Марго', 'Хто не здав акти? Чекаю до обіду'], ['Петрович', 'Нагадую: звіт до 16:10 ⏰'], ['Дуденко', '🎤 Голосове повідомлення 4:37'], ['Дружина', 'Купи хліб. І де ти взагалі?'], ['Начальник', 'Зберіть мені цифри за рік. На вчора'], ['Дуденко', 'Перешліть 10 друзям, інакше газ вимкнуть'], ['Марго', 'Планерка о 14:00. Явка обов\'язкова'], ['Дуденко', 'Вибачте, це не в ту групу 🙈']];
+
 // ---------- стан гри ----------
 let net = null, Gm = null;
 const anim = { parts: [], booms: [], floats: [], trail: [] };
@@ -317,11 +329,13 @@ const LOWGAS = 65;
 const maxP = (pl) => pl.lowgas ? LOWGAS : 100;
 function loadout(seed) {
   const r = mulberry(seed + 99), pool = PICKABLE.slice(), out = { shell: 99 };
-  // 2 канцелярські + 3 інші нові в кожному бою
+  // 2 найновіші + 2 канцелярські + 2 газові чи святкові в кожному бою
+  const guest = pool.filter((w) => w.guest);
+  for (let k = 0; k < 2; k++) { const w = guest.splice(Math.floor(r() * guest.length), 1)[0]; out[w.id] = 1; pool.splice(pool.indexOf(w), 1); }
   const office = pool.filter((w) => w.office), fresh = pool.filter((w) => w.fresh && !w.office);
   for (let k = 0; k < 2; k++) { const w = office.splice(Math.floor(r() * office.length), 1)[0]; out[w.id] = 1; pool.splice(pool.indexOf(w), 1); }
-  for (let k = 0; k < 3; k++) { const w = fresh.splice(Math.floor(r() * fresh.length), 1)[0]; out[w.id] = 1; pool.splice(pool.indexOf(w), 1); }
-  for (let k = 5; k < LOADOUT && pool.length; k++) out[pool.splice(Math.floor(r() * pool.length), 1)[0].id] = 1;
+  for (let k = 0; k < 2; k++) { const w = fresh.splice(Math.floor(r() * fresh.length), 1)[0]; out[w.id] = 1; pool.splice(pool.indexOf(w), 1); }
+  for (let k = 6; k < LOADOUT && pool.length; k++) out[pool.splice(Math.floor(r() * pool.length), 1)[0].id] = 1;
   return out;
 }
 let Rel = null; // свої ходи поточного бою: якщо в суперника щось не дійшло, досилаємо
@@ -371,11 +385,16 @@ function fire(a, p, wid) {
   if (wid === 'copy') { wid = other(pl).last || 'big'; Gm.note = `🖨️ Скопійовано: ${WMAP[wid].e} ${WMAP[wid].name}`; }
   pl.last = wid;
   Gm.srng = mulberry(Gm.seed + Gm.turn * 31 + 7);
+  if (wid === 'trainee') { // сам рахує траєкторію, але рука тремтить
+    const o = other(pl); let bd = 1e9; for (let x = 14; x <= 166; x += 2) for (let q = 25; q <= maxP(pl); q += 3) { const d = Math.abs(simLand(x, q, pl.x, pl.y, o.x) - o.x) + Math.abs(x - 90) * .002; if (d < bd) { bd = d; a = x; p = q; } }
+    a += Math.round((Gm.srng() - .5) * 7); p = Math.max(20, p + Math.round((Gm.srng() - .5) * 5)); pl.a = a; Gm.note = rnd(['🎓 Практикант: я в інтернеті бачив, як це робиться', '🎓 Практикант: а де тут кнопка «пуск»?']);
+  }
   const rad = a * Math.PI / 180, v = p * .11 * (wid === 'sniper' ? 1.5 : 1);
   const bx = pl.x + Math.cos(rad) * 19, by = pl.y - 13 - Math.sin(rad) * 19;
   const spread = wid === 'triple' ? [-4, 0, 4] : wid === 'five' ? [-8, -4, 0, 4, 8] : [0];
   Gm.shotP = p; Gm.lastW = WEAPONS.findIndex((q) => q.id === wid);
   Gm.projs = spread.map((d) => { const rr = (a + d) * Math.PI / 180; return { x: bx, y: by, vx: Math.cos(rr) * v, vy: -Math.sin(rr) * v, w: wid, owner: pl.i, mode: 'fly', t: 0 }; });
+  if (wid === 'ruler') { Gm.projs[0].mode = 'beam'; const o = other(pl), m = Gm.projs[0]; m.x = pl.x; m.y = pl.y - 13; m.a = Math.atan2(m.y - (o.y - 9), o.x - m.x); pl.a = Math.max(0, Math.min(180, Math.round(m.a * 180 / Math.PI + (m.a < -Math.PI / 2 ? 360 : 0)))); }
   if (wid === 'stapler') for (let k = 1; k < 3; k++) Gm.projs.push(Object.assign({}, Gm.projs[0], { mode: 'wait', cnt: 16 * k }));
   for (const m of Gm.mines || []) if (m.owner !== pl.i || Gm.train) Gm.projs.push({ x: m.x, y: m.y, vx: 0, vy: 0, w: 'alarm', owner: m.owner, mode: 'delay', cnt: 70, t: 0, ring: 1 });
   Gm.mines = (Gm.mines || []).filter((m) => m.owner === pl.i && !Gm.train);
@@ -518,6 +537,22 @@ function impact(pr, x, y) {
     for (const pl of [a, b]) { pl.y = gAt(pl.x) - 40; pl.a = 180 - pl.a; }
     tone(500, 1300, .4, 'sine', .08); Gm.note = rnd(['💼 Марго: поміняйтесь місцями!', '💼 Кадрова перестановка']); return;
   }
+  if (w === 'reply') { explode(x, y, w, pr.owner); const pl = Gm.players[pr.owner]; pl.refl = 1; anim.floats.push({ x: pl.x, y: pl.y - 48, t: 2, txt: '📨 захист до твого ходу', c: '#7df3ff' }); return; }
+  if (w === 'backdoor') { explode(x, y, w, pr.owner, WMAP.backdoor.dmg + (pr.wrap ? 14 : 0)); if (pr.wrap) Gm.note = '🚪 Зайшов з чорного ходу!'; return; }
+  if (w === 'concrete') {
+    explode(x, y - 4, w, pr.owner); for (const pl of Gm.players) if (near(pl, x, y, 46)) { pl.stuck = 1; anim.floats.push({ x: pl.x, y: pl.y - 48, t: 2, txt: '🪣 забетоновано', c: '#c8d0d8' }); }
+    let cx = Math.max(1, Math.min(WW - 2, Math.round(x))); for (let n = 0; n < 3200; n++) { let q = cx; for (let k = 0; k < WW; k++) { if (q > 0 && ground[q - 1] > ground[q] + .01) q--; else if (q < WW - 1 && ground[q + 1] > ground[q] + .01) q++; else break; } ground[q] = Math.max(30, ground[q] - 1); }
+    for (let k = 0; k < 40; k++) anim.parts.push({ x: x + (Gm.srng() - .5) * 60, y: y - 10, vx: (Math.random() - .5) * 3, vy: -Math.random() * 2, t: 1, c: '#aab4bd', s: 3 }); terrainDirty = true; tone(120, 60, .6, 'triangle', .1); return;
+  }
+  if (w === 'snowfall') {
+    for (let k = 0; k < WW; k++) ground[k] = Math.max(30, ground[k] - 9 - Math.sin(k * .05 + Gm.seed) * 4 - Math.sin(k * .13) * 2); terrainDirty = true;
+    for (const pl of Gm.players) if (pl.i !== pr.owner && !pl.gone) { hurt(pl, WMAP.snowfall.dmg, pr.owner); pl.stuck = 1; }
+    for (let k = 0; k < 160; k++) anim.parts.push({ x: Math.random() * WW, y: Math.random() * WH * .6, vx: (Math.random() - .5), vy: .5 + Math.random(), t: 2.2, c: '#ffffff', s: 2 + Math.random() * 2 }); tone(900, 500, .7, 'sine', .05); Gm.note = '🌨️ Чернігів замело. Комунальники не готові'; return;
+  }
+  if (w === 'crate') {
+    explode(x, y, w, pr.owner); const pl = Gm.players[pr.owner], pool = PICKABLE.filter((q) => !(pl.ammo[q.id] > 0) && q.id !== 'crate'), got = [];
+    for (let k = 0; k < 2; k++) { const q = pool.splice(Math.floor(R() * pool.length), 1)[0]; if (!q) break; pl.ammo[q.id] = 1; got.push(q.e + ' ' + q.name); } Gm.note = '📦 ' + got.join(' і '); return;
+  }
   if (w === 'helmet') {
     const pl = Gm.players[pr.owner]; pl.helmet = 1; anim.booms.push({ x, y, r: 14, t: 1, dirt: true });
     anim.floats.push({ x: pl.x, y: pl.y - 48, t: 2, txt: '⛑️ у касці', c: '#ffd34d' }); tone(700, 900, .2, 'triangle', .08); Gm.note = '⛑️ Техніка безпеки перш за все'; return;
@@ -528,6 +563,7 @@ function impact(pr, x, y) {
   if (w === 'freeze') for (const pl of Gm.players) if (Math.hypot(pl.x - x, pl.y - 8 - y) < 46) { pl.frozen = 1; anim.floats.push({ x: pl.x, y: pl.y - 48, t: 2, txt: '❄️ заморожено', c: '#bfe8ff' }); }
   if (w === 'bonus') { const me0 = Gm.players[pr.owner]; me0.score += 7; anim.floats.push({ x: me0.x, y: me0.y - 40, t: 1.8, txt: '💰 +7 премія', c: '#7CFC9A' }); Gm.note = '💰 7% нараховано'; }
   if (w === 'lunch') for (const pl of Gm.players) if (near(pl, x, y, 44)) { pl.moves = 0; anim.floats.push({ x: pl.x, y: pl.y - 48, t: 2, txt: '🍲 на обіді', c: '#ffd34d' }); }
+  if (w === 'spam') for (const pl of Gm.players) if (near(pl, x, y, 44)) { pl.spam = 1; anim.floats.push({ x: pl.x, y: pl.y - 48, t: 2, txt: '📢 99+ повідомлень', c: '#7cc4ff' }); }
   if (w === 'report') for (const pl of Gm.players) if (near(pl, x, y, 44)) { pl.blind = 1; anim.floats.push({ x: pl.x, y: pl.y - 48, t: 2, txt: '📝 пише пояснювальну', c: '#fff' }); }
   if (w === 'valve') { const a = Gm.players[pr.owner], o = other(a); Gm.force = (Math.sign(o.x - a.x) || 1) * 10; Gm.note = '🎡 Вентиль перекручено: вітер проти суперника'; }
   if (w === 'geyser') {
@@ -570,6 +606,26 @@ function simStep() {
   for (const pr of Gm.projs) {
     pr.t++;
     if (pr.mode === 'delay') { if (pr.ring && pr.cnt % 12 === 0) tone(1400, 1400, .05, 'square', .04); if (--pr.cnt <= 0) { const xx = Math.max(1, Math.min(WW - 2, pr.x)); explode(xx, gAt(xx) - 2, pr.w, pr.owner); if (pr.w === 'alarm') Gm.note = '⏰ Дзинь! Дуденко прокинувся'; if (pr.w === 'burner') anim.booms.push({ x: xx, y: gAt(xx), r: 14, t: 1, flame: true }); } else out.push(pr); continue; }
+    if (pr.mode === 'beam') { // лазер: гора послаблює, але не зупиняє
+      if (pr.t < 14) { out.push(pr); continue; }
+      const cx = Math.cos(pr.a), cy = -Math.sin(pr.a); let dirt = 0, x = pr.x, y = pr.y; const hitP = new Set();
+      for (let k = 0; k < 260 && x > 0 && x < WW && y > -40 && y < WH; k++) {
+        if (y > gAt(x)) { dirt++; if (k % 3 === 0) anim.parts.push({ x, y, vx: (Math.random() - .5) * 2, vy: -1 - Math.random(), t: .8, c: '#ff8a5a', s: 2 }); }
+        for (const pl of Gm.players) if (pl.i !== pr.owner && !hitP.has(pl) && Math.hypot(pl.x - x, pl.y - 9 - y) < 12) { hitP.add(pl); hurt(pl, Math.max(9, Math.round(WMAP.ruler.dmg - dirt * .45)), pr.owner); }
+        x += cx * 3; y += cy * 3;
+      }
+      anim.booms.push({ x: pr.x, y: pr.y, x1: x, y1: y, t: 1, beam: true }); tone(2400, 300, .4, 'sawtooth', .07); haptic('medium'); continue;
+    }
+    if (pr.w === 'shift') { // граната з таймером
+      pr.vy += G; pr.vx += Gm.wind * WINDK; pr.x += pr.vx; pr.y += pr.vy; if (pr.x < 3 || pr.x > WW - 3) { pr.vx = -pr.vx * .7; pr.x = Math.max(3, Math.min(WW - 3, pr.x)); }
+      if (pr.y >= gAt(pr.x)) {
+        const sl = (gAt(pr.x + 4) - gAt(pr.x - 4)) / 8, n = Math.hypot(sl, 1), nx = sl / n, ny = -1 / n, dot = pr.vx * nx + pr.vy * ny; pr.y = gAt(pr.x);
+        if (dot < 0) { pr.vx -= 1.55 * dot * nx; pr.vy -= 1.55 * dot * ny; pr.vx *= .9; if (dot < -1) tone(300, 180, .06, 'triangle', .05); }
+        if (!pr.fuse) pr.fuse = 1;
+      }
+      if (pr.fuse && pr.fuse++ % 45 === 1) { anim.floats.push({ x: pr.x, y: pr.y - 16, t: 1, txt: String(2 - Math.floor(pr.fuse / 45)), c: '#ff5a4e' }); tone(1200, 1200, .05, 'square', .05); }
+      if (pr.fuse > 91 || pr.t > 900) { explode(pr.x, pr.y - 3, 'shift', pr.owner); Gm.note = '⏱️ Зміну закінчено!'; } else out.push(pr); continue;
+    }
     if (pr.mode === 'wait') { if (--pr.cnt <= 0) { pr.mode = 'fly'; pr.t = 0; tone(1100, 300, .08, 'square', .06); } out.push(pr); continue; }
     if (pr.mode === 'ride') {
       pr.wk++; const sl = (gAt(pr.x + 4) - gAt(pr.x - 4)) / 8;
@@ -731,7 +787,12 @@ function simStep() {
       continue;
     }
     if (pr.w === 'billiard' && (pr.x < 2 || pr.x > WW - 2) && (pr.wb || 0) < 4) { pr.vx = -pr.vx; pr.x = Math.max(2, Math.min(WW - 2, pr.x)); pr.wb = (pr.wb || 0) + 1; tone(800, 600, .05, 'square', .04); }
+    if (pr.w === 'backdoor' && (pr.x < 0 || pr.x > WW) && (pr.wrap || 0) < 2) { pr.x = pr.x < 0 ? WW - 1 : 1; pr.wrap = (pr.wrap || 0) + 1; tone(300, 900, .2, 'triangle', .06); anim.floats.push({ x: pr.x < 50 ? 40 : WW - 40, y: Math.max(60, pr.y), t: 1.5, txt: '🚪 скрип…', c: '#ffd34d' }); }
     if (pr.x < -5 || pr.x > WW + 5 || pr.y > WH + 20) continue;
+    { // відписка: пряме влучання летить туди, звідки прийшло
+      const rf = !pr.refd && Gm.players.find((q) => q.refl && q.i !== pr.owner && !q.gone && Math.hypot(q.x - pr.x, q.y - 8 - pr.y) < 17);
+      if (rf) { rf.refl = 0; pr.refd = 1; pr.owner = rf.i; pr.t = 0; pr.vx = -pr.vx; pr.vy = -Math.abs(pr.vy) - .15; pr.y = rf.y - 20; Gm.note = '📨 Ваше звернення перенаправлено відправнику'; anim.floats.push({ x: rf.x, y: rf.y - 46, t: 2, txt: '📨 ПОВЕРНУТО', c: '#7df3ff' }); tone(500, 1500, .25, 'sine', .08); out.push(pr); continue; }
+    }
     if (hitTank(pr.x, pr.y, pr.owner, pr.t)) { if (pr.w === 'bouncer') pr.b = 3; impact(pr, pr.x, pr.y); continue; }
     if (pr.y >= gAt(pr.x)) { impact(pr, pr.x, Math.min(pr.y, gAt(pr.x) + 2)); continue; }
     out.push(pr);
@@ -755,11 +816,11 @@ function endTurn() {
   else say(rnd(['Мимо 💨', 'Повз, як премія', 'Майже!', 'Вітер підвів']));
   Gm.hit = 0; Gm.self = false;
   if (Gm.note) { say(Gm.note); Gm.note = ''; }
-  pl.frozen = pl.sealed = pl.lowgas = pl.blind = 0; Gm.players[(Gm.turn + 1) % Gm.players.length].helmet = 0;
-  if (Gm.mode === 'online' && pl.mine) { Rel.sync = { mid: Gm.mid, to: Gm.opp, t: Gm.turn, g: Array.from(ground, (v) => Math.round(v * 10)), s: Gm.players.map((q) => q.score), y: Gm.players.map((q) => Math.round(q.y * 10)), x: Gm.players.map((q) => Math.round(q.x * 10)), fz: Gm.players.map((q) => q.frozen ? 1 : 0), st: Gm.players.map((q) => [q.sealed, q.lowgas, q.helmet, q.blind]) }; Rel.sent = Date.now(); net.send('sync', Rel.sync); }
+  pl.frozen = pl.sealed = pl.lowgas = pl.blind = pl.stuck = pl.spam = 0; { const nx = Gm.players[(Gm.turn + 1) % Gm.players.length]; nx.helmet = nx.refl = 0; }
+  if (Gm.mode === 'online' && pl.mine) { Rel.sync = { mid: Gm.mid, to: Gm.opp, t: Gm.turn, g: Array.from(ground, (v) => Math.round(v * 10)), s: Gm.players.map((q) => q.score), y: Gm.players.map((q) => Math.round(q.y * 10)), x: Gm.players.map((q) => Math.round(q.x * 10)), fz: Gm.players.map((q) => q.frozen ? 1 : 0), st: Gm.players.map((q) => [q.sealed, q.lowgas, q.helmet, q.blind, q.refl || 0, q.stuck || 0, q.spam || 0]) }; Rel.sent = Date.now(); net.send('sync', Rel.sync); }
   if (Gm.pendingSync && Gm.pendingSync.t === Gm.turn) applySync(Gm.pendingSync);
   if (Gm.train) { // на полігоні стріляєш тільки ти, зброя не закінчується
-    Gm.turn += 2; op.frozen = op.sealed = op.lowgas = op.blind = 0; pl.moves = op.moves = MOVES; pl.shots = 0;
+    Gm.turn += 2; op.frozen = op.sealed = op.lowgas = op.blind = op.stuck = op.spam = 0; pl.refl = 0; pl.moves = op.moves = MOVES; pl.shots = 0;
     for (const w of WEAPONS) if (!w.hidden) pl.ammo[w.id] = 99;
     pl.w = Gm.lastW || 0; Gm.force = 0; Gm.phase = 'aim'; setWind(); ui(); return;
   }
@@ -772,16 +833,18 @@ function nextTurn() {
   { const c = cur(); if (c.sealed) c.w = 0; if (c.lowgas) c.p = Math.min(c.p, LOWGAS); }
   ui();
   if (cur().sealed) setTimeout(() => say(cur().me ? '🔒 Зброю опломбовано: тільки балон' : `🔒 ${cur().name} опломбований`), 1200);
+  if (cur().stuck) setTimeout(() => say(cur().me ? '🪣 Гусениці застрягли: цього ходу не їдеш' : `🪣 ${cur().name} застряг`), 1200);
+  if (cur().spam) setTimeout(() => say(cur().me ? '📢 Тебе завалило повідомленнями!' : `📢 ${cur().name} розгрібає чат`), 1200);
   if (cur().blind) setTimeout(() => say(cur().me ? '📝 Пишеш пояснювальну: кута й сили не видно' : `📝 ${cur().name} пише пояснювальну`), 1200);
   if (cur().lowgas) setTimeout(() => say(cur().me ? `🚱 Газ перекрито: сила до ${LOWGAS}` : `🚱 У ${cur().name} немає тиску`), 1200);
   if (cur().frozen) setTimeout(() => say(cur().me ? '❄️ Тебе заморозили: ствол і гусениці примерзли' : `❄️ ${cur().name} заморожений`), 1200);
-  if (isTri() && !cur().sealed && !cur().frozen) setTimeout(() => { if (Gm && Gm.phase === 'aim') say(cur().me ? '🎯 Твій хід! Ціль обирай угорі' : `Хід: ${cur().name}`); }, 1100);
+  if (isTri() && !cur().sealed && !cur().frozen && !cur().stuck && !cur().spam) setTimeout(() => { if (Gm && Gm.phase === 'aim') say(cur().me ? '🎯 Твій хід! Ціль обирай угорі' : `Хід: ${cur().name}`); }, 1100);
   if (cur().bot && cur().mine) setTimeout(botTurn, 1100);
 }
 function applySync(m) {
   for (let x = 0; x < WW; x++) ground[x] = m.g[x] / 10;
   const moved = Rel.log[Gm.turn] && Rel.log[Gm.turn].length; // вже поїхав у своєму ході: не відкидати назад
-  Gm.players.forEach((q, i) => { q.score = m.s[i]; if (!(q.mine && q === cur() && moved)) { q.y = m.y[i] / 10; if (m.x) q.x = m.x[i] / 10; } if (m.fz) q.frozen = m.fz[i]; if (m.st) [q.sealed, q.lowgas, q.helmet, q.blind] = m.st[i]; });
+  Gm.players.forEach((q, i) => { q.score = m.s[i]; if (!(q.mine && q === cur() && moved)) { q.y = m.y[i] / 10; if (m.x) q.x = m.x[i] / 10; } if (m.fz) q.frozen = m.fz[i]; if (m.st) [q.sealed, q.lowgas, q.helmet, q.blind, q.refl, q.stuck, q.spam] = m.st[i]; });
   terrainDirty = true; Gm.pendingSync = null; ui();
 }
 
@@ -825,7 +888,7 @@ function botTurn() {
   }
   const skill = b.blind ? -.8 : Math.min(.6, .05 + b.shots * .05);
   const a = b.frozen ? b.a : Math.round(best[0] + (Math.random() - .5) * 16 * (1 - skill)), p = Math.max(5, Math.min(maxP(b), Math.round(best[1] + (Math.random() - .5) * 22 * (1 - skill))));
-  const opts = WEAPONS.filter((w) => b.ammo[w.id] > 0 && !w.hidden && !['dirt', 'wall', 'teleport', 'sniper', 'shell'].includes(w.id));
+  const opts = WEAPONS.filter((w) => b.ammo[w.id] > 0 && !w.hidden && !['dirt', 'wall', 'teleport', 'sniper', 'shell', 'ruler'].includes(w.id));
   const left = SHOTS - b.shots;
   const wid = !b.sealed && opts.length && (Math.random() < .6 || opts.length >= left) ? rnd(opts).id : 'shell';
   b.w = WEAPONS.findIndex((w) => w.id === wid);
@@ -1024,7 +1087,7 @@ function openArsenal() {
 $('weap').onclick = openArsenal; $('arsX').onclick = () => $('arsenal').classList.remove('on');
 $('wPrev').onclick = () => cycleW(-1); $('wNext').onclick = () => cycleW(1);
 function doMove(dir, remote) {
-  const p = cur(); if (p.moves <= 0 || p.frozen) return;
+  const p = cur(); if (p.moves <= 0 || p.frozen || p.stuck) return;
   if (!remote && Gm.mode === 'online') sendTurn('mv', { dir });
   p.moves--; Gm.phase = 'move';
   const target = Math.max(20, Math.min(WW - 20, p.x + dir * 30));
@@ -1103,7 +1166,7 @@ function ui() {
   if (!c0.blind) $('pow').textContent = (c0.lowgas ? '🚱' : '') + c0.p;
   if (c0.frozen) $('aUp').disabled = $('aDn').disabled = true;
   if (!c0.blind) $('ang').textContent = (c0.frozen ? '❄️' : '') + c0.a + '°';
-  $('mL').disabled = $('mR').disabled = !act || c0.moves <= 0 || !!c0.frozen;
+  $('mL').disabled = $('mR').disabled = !act || c0.moves <= 0 || !!c0.frozen || !!c0.stuck;
   $('fire').disabled = !act;
   $('fire').textContent = act ? 'ВОГОНЬ' : Gm.phase === 'aim' ? (c0.bot ? 'Дуденко…' : 'Хід суперника') : '…';
 }
@@ -1165,7 +1228,7 @@ function drawTank(pl) {
   ctx.fillStyle = '#555'; for (let k = -8; k <= 8; k += 4) { ctx.beginPath(); ctx.arc(k, -1, 1.3, 0, 7); ctx.fill(); }
   ctx.restore();
   if (pl.helmet) { ctx.fillStyle = '#ff8a1f'; ctx.beginPath(); ctx.arc(x, y - 16, 8, Math.PI, 0); ctx.fill(); ctx.fillRect(x - 11, y - 17, 22, 2.5); ctx.fillStyle = '#fff'; ctx.fillRect(x - 1.5, y - 24, 3, 7); }
-  if (pl.sealed || pl.lowgas || pl.blind) { ctx.font = '13px system-ui'; ctx.textAlign = 'center'; ctx.fillText((pl.sealed ? '🔒' : '') + (pl.lowgas ? '🚱' : '') + (pl.blind ? '📝' : ''), x, y + 14); }
+  if (pl.sealed || pl.lowgas || pl.blind || pl.refl || pl.stuck || pl.spam) { ctx.font = '13px system-ui'; ctx.textAlign = 'center'; ctx.fillText((pl.sealed ? '🔒' : '') + (pl.lowgas ? '🚱' : '') + (pl.blind ? '📝' : '') + (pl.refl ? '📨' : '') + (pl.stuck ? '🪣' : '') + (pl.spam ? '📢' : ''), x, y + 14); }
   if (pl.frozen) { ctx.fillStyle = 'rgba(180,230,255,.45)'; ctx.strokeStyle = 'rgba(220,245,255,.9)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x - 19, y - 30, 38, 32, 5); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(x - 14, y - 26, 3, 14); }
   ctx.font = '700 10px Unbounded, sans-serif'; ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText(pl.name, x + .7, y - 29.3); ctx.fillStyle = col; ctx.fillText(pl.name, x, y - 30);
@@ -1259,7 +1322,8 @@ function draw(now, dt) {
   }
   for (const b of anim.booms) {
     const k = 1 - b.t;
-    if (b.flame) { const h = 46 * Math.sin(b.t * Math.PI); for (const [q, cl] of [[1, 'rgba(58,140,255,.75)'], [.6, 'rgba(150,215,255,.9)']]) { ctx.fillStyle = cl; ctx.beginPath(); ctx.moveTo(b.x - 9 * q, b.y); ctx.quadraticCurveTo(b.x - 7 * q, b.y - h * q * .6, b.x, b.y - h * q); ctx.quadraticCurveTo(b.x + 7 * q, b.y - h * q * .6, b.x + 9 * q, b.y); ctx.fill(); } }
+    if (b.beam) { for (const [lw, c] of [[9, `rgba(255,60,40,${b.t * .3})`], [4, `rgba(255,110,80,${b.t * .8})`], [1.5, `rgba(255,255,255,${b.t})`]]) { ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x1, b.y1); ctx.stroke(); } }
+    else if (b.flame) { const h = 46 * Math.sin(b.t * Math.PI); for (const [q, cl] of [[1, 'rgba(58,140,255,.75)'], [.6, 'rgba(150,215,255,.9)']]) { ctx.fillStyle = cl; ctx.beginPath(); ctx.moveTo(b.x - 9 * q, b.y); ctx.quadraticCurveTo(b.x - 7 * q, b.y - h * q * .6, b.x, b.y - h * q); ctx.quadraticCurveTo(b.x + 7 * q, b.y - h * q * .6, b.x + 9 * q, b.y); ctx.fill(); } }
     else if (b.gas) { ctx.fillStyle = `rgba(150,220,90,${b.t * .5})`; for (let q = 0; q < 5; q++) { ctx.beginPath(); ctx.arc(b.x + Math.cos(q * 1.3) * 12 * (1 + k), b.y + Math.sin(q * 1.3) * 8 * (1 + k), 14 * (1 + k), 0, 7); ctx.fill(); } }
     else if (b.bolt) {
       ctx.strokeStyle = `rgba(200,230,255,${b.t})`; ctx.lineWidth = 3; ctx.beginPath(); let yy = b.from || 0, xx = b.x; ctx.moveTo(xx, yy);
@@ -1280,6 +1344,12 @@ function draw(now, dt) {
   ctx.globalAlpha = 1; anim.parts = anim.parts.filter((p) => p.t > 0);
   for (const f of anim.floats) { f.y -= .35 * dt; f.t -= .02 * dt; ctx.globalAlpha = Math.min(1, f.t); ctx.font = '900 13px Unbounded, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(f.txt, f.x + 1, f.y + 1); ctx.fillStyle = f.c; ctx.fillText(f.txt, f.x, f.y); }
   ctx.globalAlpha = 1; anim.floats = anim.floats.filter((f) => f.t > 0);
+  if (Gm.phase === 'aim' && cur().spam && cur().me) { // спам закриває поле, але крізь нього можна вгадати
+    for (let k = 0; k < SPAM.length; k++) {
+      const [who, txt] = SPAM[(k + Gm.turn) % SPAM.length], x = 14 + (k * 83) % 150, y = 96 + k * 47 + Math.sin(now / 700 + k) * 5, al = Math.min(1, Math.max(0, (now / 260 - k * .6) % 26)); if (al <= 0) continue;
+      ctx.globalAlpha = .96; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.roundRect(x, y, 282, 41, 12); ctx.fill(); ctx.textAlign = 'left'; ctx.fillStyle = ['#e2552b', '#2f7fd6', '#3a9a4a', '#a04fc0'][k % 4]; ctx.font = '700 11px system-ui'; ctx.fillText(who, x + 12, y + 16); ctx.fillStyle = '#22262c'; ctx.font = '12px system-ui'; ctx.fillText(txt, x + 12, y + 32);
+    } ctx.globalAlpha = 1;
+  }
   if (Gm.sayT > 0 && Gm.said) {
     ctx.globalAlpha = Math.min(1, Gm.sayT * 2); ctx.font = '800 13px Unbounded, sans-serif'; ctx.textAlign = 'center';
     const tw = ctx.measureText(Gm.said).width + 20;
@@ -1296,7 +1366,7 @@ Net.guard(() => Gm && Gm.phase !== 'over', () => {
   toast('Вийти з бою?', [['Граю далі', '#5fd38d', null], ['Вийти', '#ff5a4e', () => $('quit').onclick()]]);
   return true;
 });
-Net.connect('artillery-10', onMsg).then((n) => {
+Net.connect('artillery-11', onMsg).then((n) => {
   net = n; drawLobby();
   const beat = () => { const busy = !!(Gm && Gm.phase !== 'over') || !!room || !!joined; n.send('lob', { n: n.me.name, b: busy ? 1 : 0 }); drawLobby(); };
   beat(); setInterval(beat, 3000);
