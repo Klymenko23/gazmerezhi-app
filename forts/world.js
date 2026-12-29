@@ -3,7 +3,8 @@
   const T = window.THREE;
   const COLS = 7, ROWS = 7, FRONT = 5.5; // найближча до центру колонка
   const DEPTH = 2.3, SEA = -1.35;
-  const cellX = (side, c) => (side ? 1 : -1) * (FRONT + (COLS - 1 - c));
+  const BACK = -30, BACKX = 3.4; // третя фортеця стоїть на задньому плані
+  const cellX = (side, c) => side === 2 ? BACKX + c - 3 : (side ? 1 : -1) * (FRONT + (COLS - 1 - c));
   let R, scene, cam, sun, sea, seaPos, clouds = [], gulls = [], hillMesh = null, grid, ghost, aimDots = [], trailLine, camLight;
   let slow = .016, quality = 2, W = 1, H = 1, time = 0, shake = 0;
   const view = { x: 0, y: 6, w: 27, tilt: .2, yaw: 0 }, goal = { ...view };
@@ -108,8 +109,8 @@
   }
 
   // ---------- блоки ----------
-  const TEAM = ['#ffd21f', '#ff6a2a'];
-  function buildCell(cell, side) {
+  const TEAM = ['#ffd21f', '#ff6a2a', '#5fd35a'], FLAG = [['#1f6fe0', '#ffd21f'], ['#ff6a2a', '#7a2408'], ['#2f9a4a', '#fff3b0']];
+  function buildCell(cell, team) {
     const g = new T.Group(), t = cell.t;
     if (t === 'wood' || t === 'brick' || t === 'steel') {
       geos.block = geos.block || chunky(1, 1, DEPTH, .07);
@@ -126,19 +127,19 @@
       const b = new T.Group(); b.position.y = .08; g.add(b); g.barrel = b;
       const iron = M('#3d4a58', { roughness: .35, metalness: .5 });
       const q = mesh(cyl(.26, .36, 1.35, 18), iron, .36, 0, 0); q.rotation.z = -Math.PI / 2; b.add(q);
-      b.add(mesh(sph(.36, 16), iron, -.3, 0, 0)); const r1 = mesh(cyl(.33, .33, .14, 18), M(TEAM[side]), .98, 0, 0); r1.rotation.z = -Math.PI / 2; b.add(r1);
-      const r2 = mesh(cyl(.36, .36, .1, 18), M(TEAM[side]), .25, 0, 0); r2.rotation.z = -Math.PI / 2; b.add(r2);
+      b.add(mesh(sph(.36, 16), iron, -.3, 0, 0)); const r1 = mesh(cyl(.33, .33, .14, 18), M(TEAM[team]), .98, 0, 0); r1.rotation.z = -Math.PI / 2; b.add(r1);
+      const r2 = mesh(cyl(.36, .36, .1, 18), M(TEAM[team]), .25, 0, 0); r2.rotation.z = -Math.PI / 2; b.add(r2);
       g.rec = 0;
     } else if (t === 'dome') {
       g.add(mesh(cyl(.42, .5, .4, 16), M('#5f7488'), 0, -.3, 0));
       const h = new T.Group(); h.position.y = .1; g.add(h); g.dish = h;
       const d = new T.Mesh(geos.dish || (geos.dish = new T.SphereGeometry(.5, 18, 8, 0, Math.PI * 2, 0, 1.1)), new T.MeshStandardMaterial({ color: '#f4f7fa', side: T.DoubleSide, roughness: .4 })); d.rotation.x = Math.PI; d.position.y = .52; d.castShadow = true; h.add(d);
       h.add(mesh(cyl(.03, .03, .5, 6), M('#555'), 0, .25, 0)); const l = mesh(sph(.08, 8), new T.MeshStandardMaterial({ color: '#ff5140', emissive: '#ff2010', emissiveIntensity: 1.4 }), 0, .52, 0); h.add(l); g.lamp = l;
-      h.rotation.z = side ? .5 : -.5;
+      h.rotation.z = team ? .5 : -.5;
     } else if (t === 'boss') {
       const p = person(cell.foe ? 'foe' : 'me'); p.position.set(0, -.5, .55); p.scale.setScalar(1.02); g.add(p); g.person = p;
       g.add(mesh(box(.98, .98, .12), M('#6b4a33'), 0, 0, -1.02)); // задня стінка кабінету
-      const flag = mesh(box(.5, .3, .03), M(TEAM[side]), 0, .1, -.94); g.add(flag);
+      const flag = mesh(box(.5, .3, .03), M(TEAM[team]), 0, .1, -.94); g.add(flag);
     }
     g.traverse((o) => { o.userData.shared = true; });
     return g;
@@ -159,8 +160,8 @@
     }
     g.computeVertexNormals(); return g;
   }
-  function island(side) {
-    const g = new T.Group(); g.position.set((side ? 1 : -1) * 8.5, 0, -.3);
+  function island(slot) {
+    const side = slot === 2 ? 1 : slot, g = new T.Group(); g.position.set(slot === 2 ? BACKX : (side ? 1 : -1) * 8.5, 0, -.3 + (slot === 2 ? BACK : 0));
     const rock = mesh(rockIsland(4.75, side + 3), new T.MeshStandardMaterial({ color: '#a8835c', roughness: .95, flatShading: true }), 0, -1.86, 0); rock.scale.z = .72; g.add(rock);
     const top = mesh(rockIsland(4.85, side + 3), new T.MeshStandardMaterial({ color: '#76c043', roughness: .9 }), 0, -.2, 0); top.scale.set(1, .11, .73); g.add(top);
     const lip = mesh(rockIsland(4.98, side + 3), new T.MeshStandardMaterial({ color: '#58a02f', roughness: .9 }), 0, -.36, 0); lip.scale.set(1, .1, .74); g.add(lip);
@@ -178,11 +179,13 @@
     const yel = M('#ffc61a', { roughness: .35 }); const p1 = mesh(cyl(.1, .1, 1.2, 10), yel, -tx * .98, .45, 1.5); g.add(p1); const p2 = mesh(cyl(.1, .1, .9, 10), yel, -tx * .98 + .45 * Math.sign(tx), 1.05, 1.5); p2.rotation.z = Math.PI / 2; g.add(p2);
     g.add(mesh(sph(.13, 10), yel, -tx * .98, 1.05, 1.5));
     const fx = (side ? 1 : -1) * 4.25; g.add(mesh(cyl(.05, .06, 4.4, 8), M('#e9e2d2'), fx, 2.1, 1)); g.add(mesh(sph(.12, 10), M('#ffd84a', { metalness: .4, roughness: .3 }), fx, 4.35, 1));
-    const fg = new T.PlaneGeometry(1.5, .9, 10, 1), fm = new T.Mesh(fg, new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: .8, map: tex(96, 64, (c, w, h) => { c.fillStyle = side ? '#ff6a2a' : '#1f6fe0'; c.fillRect(0, 0, w, h); c.fillStyle = side ? '#7a2408' : '#ffd21f'; c.beginPath(); c.moveTo(48, 8); c.bezierCurveTo(74, 30, 66, 56, 48, 56); c.bezierCurveTo(28, 56, 24, 34, 40, 24); c.bezierCurveTo(42, 34, 50, 30, 48, 8); c.fill(); }) }));
+    const fg = new T.PlaneGeometry(1.5, .9, 10, 1), fm = new T.Mesh(fg, new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: .8}));
     fm.position.set(fx + (side ? -.78 : .78), 3.8, 1); fm.castShadow = true; g.add(fm); g.flag = fm; g.flagSide = side;
     return g;
   }
-  const isles = [];
+  const isles = [], flagMaps = [];
+  const flagMap = (t) => flagMaps[t] || (flagMaps[t] = tex(96, 64, (c, w, h) => { c.fillStyle = FLAG[t][0]; c.fillRect(0, 0, w, h); c.fillStyle = FLAG[t][1]; c.beginPath(); c.moveTo(48, 8); c.bezierCurveTo(74, 30, 66, 56, 48, 56); c.bezierCurveTo(28, 56, 24, 34, 40, 24); c.bezierCurveTo(42, 34, 50, 30, 48, 8); c.fill(); }));
+  function setTeams(a) { isles.forEach((g, i) => { const t = a[i]; g.visible = t !== undefined; if (g.foam) g.foam.visible = g.visible; if (g.visible && g.team !== t) { g.team = t; g.flag.material.map = flagMap(t); g.flag.material.needsUpdate = true; } }); }
   function church(x, z, s) { // білий храм із зеленими банями на обрії
     const g = new T.Group(), w = M('#fbf7ee'), d = M('#2f9a6b', { roughness: .4 }), au = M('#ffd34d', { metalness: .4, roughness: .3 });
     g.add(mesh(box(3, 2, 2), w, 0, 1, 0, false));
@@ -201,10 +204,11 @@
     // море
     const sg = new T.PlaneGeometry(190, 130, 70, 46); sg.rotateX(-Math.PI / 2); seaPos = sg.attributes.position;
     sea = new T.Mesh(sg, new T.MeshStandardMaterial({ color: '#2aa7dc', roughness: .22, metalness: .1, flatShading: true })); sea.position.set(0, SEA, -30); sea.receiveShadow = true; scene.add(sea);
-    for (const s of [0, 1]) {
+    for (const s of [0, 1, 2]) {
       const g = island(s); scene.add(g); isles.push(g);
-      const foam = new T.Mesh(new T.RingGeometry(5.5, 6.1, 40), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .55 })); foam.rotation.x = -Math.PI / 2; foam.position.set((s ? 1 : -1) * 8.5, SEA + .12, -.2); foam.scale.y = .8; foam.userData.foam = s; scene.add(foam); clouds.push(foam);
+      const foam = new T.Mesh(new T.RingGeometry(5.5, 6.1, 40), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .55 })); foam.rotation.x = -Math.PI / 2; foam.position.set(g.position.x, SEA + .12, g.position.z + .1); g.foam = foam; foam.scale.y = .8; foam.userData.foam = s; scene.add(foam); clouds.push(foam);
     }
+    setTeams([0, 1]);
     // обрій: зелені пагорби, храм, газгольдери
     const far = new T.Group(); scene.add(far);
     for (const [x, z, s, c] of [[-26, -52, 9, '#7fbf5c'], [-10, -58, 12, '#6fb150'], [9, -56, 10, '#86c663'], [27, -52, 11, '#74b655']]) { const m = mesh(sph(1, 16), M(c, { flatShading: true }), x, SEA - .5, z, false); m.scale.set(s * 1.6, s * .42, s * .6); far.add(m); }
@@ -252,13 +256,13 @@
 
   // ---------- фортеці ----------
   const live = new Set();
-  function syncForts(P, hideSide) { // P: [fort0, fort1]; масиви клітинок c*ROWS+r
+  function syncForts(P) { // P: [{fort, slot, team}]; fort це масив клітинок c*ROWS+r
     const seen = new Set();
-    P.forEach((fort, side) => fort.forEach((cell, i) => {
-      if (!cell || side === hideSide) return;
+    P.forEach(({ fort, slot: side, team }) => fort.forEach((cell, i) => {
+      if (!cell || side < 0) return;
       const c = Math.floor(i / ROWS), r = i % ROWS, x = cellX(side, c);
-      if (!cell.mesh) { cell.mesh = buildCell(cell, side); cell.mesh.scale.setScalar(.01); cell.vy = r + .5; cell.vv = 0; scene.add(cell.mesh); }
-      cell.mesh.userData.x = x; cell.mesh.userData.ty = r + .5; cell.mesh.userData.cell = cell; cell.mesh.userData.side = side; seen.add(cell.mesh); live.add(cell.mesh);
+      if (!cell.mesh) { cell.mesh = buildCell(cell, team); cell.mesh.scale.setScalar(.01); cell.vy = r + .5; cell.vv = 0; scene.add(cell.mesh); }
+      cell.mesh.userData.x = x; cell.mesh.userData.z = side === 2 ? BACK : 0; cell.mesh.userData.ty = r + .5; cell.mesh.userData.cell = cell; cell.mesh.userData.side = side; seen.add(cell.mesh); live.add(cell.mesh);
       if (cell.mesh.body) {
         const lvl = cell.hp < cell.max * .4 ? 2 : cell.hp < cell.max * .75 ? 1 : 0; if (cell.mesh.lod !== lvl) { cell.mesh.lod = lvl; cell.mesh.body.material = matFor(cell.t, lvl); if (cell.mesh.mer) cell.mesh.mer.children.forEach((q) => { q.material = matFor(cell.t, lvl); }); }
         const top = cell.t !== 'wood' && (r === ROWS - 1 || !fort[i + 1]);
@@ -337,7 +341,7 @@
       const u = m.userData, cell = u.cell; if (!cell) continue;
       const s = Math.min(1, m.scale.x + dt * 6); m.scale.setScalar(s);
       if (cell.vy > u.ty + .001) { cell.vv += 22 * dt; cell.vy = Math.max(u.ty, cell.vy - cell.vv * dt); if (cell.vy === u.ty && cell.vv > 2) { shake = Math.min(1, shake + .12); for (let i = 0; i < 4; i++) puff(u.x + (Math.random() - .5), u.ty - .45, 1.1, '#d9cdb4', .16, .6); cell.vv = 0; } } else { cell.vy = u.ty; cell.vv = 0; }
-      m.position.set(u.x + (cell.shk ? (Math.random() - .5) * cell.shk : 0), cell.vy, 0); if (cell.shk) cell.shk = cell.shk < .01 ? 0 : cell.shk * .86;
+      m.position.set(u.x + (cell.shk ? (Math.random() - .5) * cell.shk : 0), cell.vy, u.z || 0); if (cell.shk) cell.shk = cell.shk < .01 ? 0 : cell.shk * .86;
       if (m.wheel) m.wheel.rotation.z = time;
       if (m.lamp) m.lamp.material.emissiveIntensity = cell.used ? 0 : 1 + Math.sin(time * 6); if (m.dish && !cell.used) m.dish.rotation.y = Math.sin(time * .8) * .7;
       if (m.barrel) { m.rec = (m.rec || 0) * .88; m.barrel.position.x = -Math.cos(m.barrel.rotation.z) * m.rec * .35; }
@@ -348,5 +352,5 @@
     for (let i = beams.length - 1; i >= 0; i--) { const b = beams[i]; b.userData.t += dt; b.material.opacity = 1 - b.userData.t * 3; if (b.userData.t > .33) { scene.remove(b); b.geometry.dispose(); beams.splice(i, 1); } }
     R.render(scene, cam);
   }
-  window.World = { COLS, ROWS, FRONT, DEPTH, SEA, cellX, init, setHill, resize, focus, view, pick, toScreen, syncForts, aimBarrel, recoil, syncShots, boom, debris, splash, word, beam, puff, setAim, setTrail, setGrid, setGhost, render, get info() { return R.info.render; } };
+  window.World = { COLS, ROWS, FRONT, DEPTH, SEA, cellX, init, setTeams, setHill, resize, focus, view, pick, toScreen, syncForts, aimBarrel, recoil, syncShots, boom, debris, splash, word, beam, puff, setAim, setTrail, setGrid, setGhost, render, get info() { return R.info.render; } };
 })();

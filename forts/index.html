@@ -11,7 +11,7 @@
 <script src="../rating.js"></script>
 <script src="../net.js?2"></script>
 <script src="three.min.js"></script>
-<script src="world.js?1"></script>
+<script src="world.js?2"></script>
 <style>
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root{--ink:#3a2210;--wood:#8a5a2c;--wood-d:#5e3a18;--paper:#fff3d8;--paper-d:#ecd6a6;--gold:#ffcb2e;--gold-d:#b97f00;--red:#e2352b;--green:#4fae32;--green-d:#2f7a18;--muted:#8a6b48}
@@ -74,17 +74,24 @@ h2{font-size:23px;margin:0 0 10px;font-weight:900;color:#fff;-webkit-text-stroke
 .toast.on{display:block}
 .toast .btns{display:flex;gap:8px;margin-top:10px}
 .toast button{flex:1;border:0;border-radius:11px;padding:12px;font-weight:800;font-size:12px;color:#fff}
+.tri .hud{flex-wrap:wrap;gap:5px}.tri .pl{order:1;pointer-events:auto;padding:4px 7px 6px;text-align:left}.tri .pl.r .bar i{margin-left:0}.tri .pl span{font-size:9.5px}.tri .mid{order:2;width:100%;display:flex;gap:10px;justify-content:center;align-items:baseline}.tri .mid b{font-size:20px}
+.tri .banner{top:96px}.tri #p0{border-bottom-color:#ffd21f}.tri #p1{border-bottom-color:#ff6a2a}.tri #p2{border-bottom-color:#5fd35a}
+.tri .pl.on{border-color:var(--red)}.pl.aim::after{content:'🎯';position:absolute;margin:-1px 0 0 -4px;font-size:17px}.pl.dead{opacity:.55}
+#wipe{position:absolute;inset:0;z-index:1;pointer-events:none;background:#e9f7ff;opacity:0}#wipe.on{animation:wp .45s ease-out}@keyframes wp{0%{opacity:1}100%{opacity:0}}
+.toast small{display:block;font:700 11.5px/1.5 'JetBrains Mono',monospace;color:var(--muted);margin-top:4px}
 </style>
 </head>
 <body>
 <div id="wrap">
   <div id="field">
     <canvas id="c"></canvas>
+    <div id="wipe"></div>
     <div id="hudAll" hidden>
       <div class="hud">
         <div class="pl" id="p0"><span id="n0"></span><div class="bar"><i id="h0"></i></div></div>
-        <div class="mid"><b id="timer"></b><div id="round"></div><div id="wind"></div></div>
+<div class="mid"><b id="timer"></b><div id="round"></div><div id="wind"></div></div>
         <div class="pl r" id="p1"><span id="n1"></span><div class="bar"><i id="h1"></i></div></div>
+        <div class="pl c" id="p2" hidden><span id="n2"></span><div class="bar"><i id="h2"></i></div></div>
       </div>
       <button class="fbtn" id="spy" style="left:8px;bottom:8px">🔭 Оглянути</button>
       <button class="fbtn" id="quit" style="right:8px;bottom:8px">Вийти</button>
@@ -111,13 +118,15 @@ h2{font-size:23px;margin:0 0 10px;font-weight:900;color:#fff;-webkit-text-stroke
 <div class="overlay on" id="start">
   <h1>Штурм ГРП</h1>
   <button class="go" id="vsBot">Штурмувати Дуденка</button>
+  <button class="go alt" id="vsBot2">Один проти двох: Дуденко і його кум</button>
   <div class="card" id="lobby"><h3>Онлайн у службі</h3><div class="empty">Підключаюсь…</div></div>
+  <button class="go" id="triBtn" style="background:#6fd044;box-shadow:0 5px 0 var(--green-d)">Зібрати бій на трьох</button>
   <button class="go alt" id="callBtn">📨 Покликати колегу особисто</button>
   <div class="card"><ol>
     <li><b>Будуй</b> фортецю навколо начальника: тисни на клітинки, гроші видно над блоками.</li>
     <li><b>Стріляй</b>: тягни пальцем по полю, далі тягнеш, сильніше стріляєш. Зважай на вітер.</li>
     <li><b>Лагодь</b> стіни між раундами. Газові труби дають гроші, але вибухають.</li>
-    <li>Хто дістав чужого начальника, той переміг.</li>
+    <li>Хто дістав чужого начальника, той переміг. На трьох кожен сам за себе: ціль обираєш, торкнувшись імені вгорі.</li>
   </ol></div>
   <div id="topStart" style="width:100%;max-width:420px"></div>
 </div>
@@ -130,6 +139,6 @@ h2{font-size:23px;margin:0 0 10px;font-weight:900;color:#fff;-webkit-text-stroke
 </div>
 <div id="link" hidden></div>
 <div class="toast" id="toast"><div id="toastT"></div><div class="btns" id="toastB"></div></div>
-<script src="game.js?1"></script>
+<script src="game.js?3"></script>
 </body>
 </html>

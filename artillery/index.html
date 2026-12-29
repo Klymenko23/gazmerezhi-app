@@ -75,16 +75,21 @@ h2{font-size:24px;margin:0 0 8px}
 .ars button.used{opacity:.35}
 .ars button .n{float:right;color:var(--gold);font-family:'JetBrains Mono',monospace}
 .weap .v{cursor:pointer}
+[hidden]{display:none!important}
+.hudbar.tri{flex-wrap:wrap;gap:0 4px}.tri .pl{width:32%;flex:1;text-align:center;pointer-events:auto;font-size:10px;padding:4px 2px;background:rgba(15,12,34,.55);border-radius:10px;border:1px solid transparent}.tri .pl.on{border-color:currentColor}
+.tri .pl b{font-size:19px}.tri .mid{order:3;flex:none;width:100%;display:flex;gap:10px;justify-content:center;align-items:baseline;margin-top:3px}
+.toast small{display:block;font:500 11.5px/1.5 'JetBrains Mono',monospace;color:var(--muted);margin-top:4px}
 </style>
 </head>
 <body>
 <div id="wrap">
   <div id="field">
     <canvas id="c"></canvas>
-    <div class="hudbar">
+    <div class="hudbar" id="hud">
       <div class="pl" id="p0"><span id="n0"></span><b id="s0">0</b></div>
       <div class="mid"><div class="w" id="wind">вітер 0</div><div id="shots"></div><div class="tm" id="timer"></div></div>
       <div class="pl r" id="p1"><span id="n1"></span><b id="s1">0</b></div>
+      <div class="pl r" id="p2" hidden><span id="n2"></span><b id="s2">0</b></div>
     </div>
     <button class="quit" id="newField" style="right:auto;left:8px" hidden>нове поле</button>
     <button class="quit" id="quit">вийти</button>
@@ -107,16 +112,19 @@ h2{font-size:24px;margin:0 0 8px}
 <div class="overlay on" id="start">
   <div class="kicker">Газмережі · Чернігів · ВБГО</div>
   <h1>Кишенькова<br><span>артилерія</span></h1>
+  <button class="go" id="vsBot">Грати з Дуденком 🤖</button>
+  <button class="go ghost" id="vsBot2">Один проти двох: Дуденко і його кум</button>
+  <button class="go" id="triBtn" style="background:#5fd38d;box-shadow:0 5px 0 #2c7a4c">👥 Зібрати бій на трьох</button>
+  <button class="go ghost" id="train">🎯 Полігон: видно дугу польоту</button>
+  <button class="callbtn" id="callBtn">📨 Покликати колегу особисто</button>
+  <div class="lobby" id="lobby"><h3>Онлайн у службі</h3><div class="empty">Підключаюсь…</div></div>
   <div class="rules">
     Танки стоять на пагорбах і стріляють по черзі. Виставляєш <b>кут і силу</b>, дивишся на <b>вітер</b> і бахаєш.<br>
     Можна просто <b>тягнути пальцем по полю</b>: куди тягнеш, туди і ствол, далі від танка значить сильніше.<br>
     У кожного <b>10 пострілів</b> і <b>10 випадкових спецснарядів</b> на бій, з них 5 наші: скріпки, степлер, пломба, аварійка 104, Петрович-нюхач та інші. Тисни на назву зброї, щоб побачити весь арсенал. Очки дають за шкоду суперникові. Влучив у себе: очки йдуть суперникові 😅<br>
+    На <b>трьох</b> кожен сам за себе: торкнись імені вгорі, щоб обрати ціль для самонавідної зброї. Влучити можна в кого завгодно.<br>
     На <b>полігоні</b> видно дугу польоту, є вся зброя, а Дуденко не відстрілюється. Рейтинг там не рахується.
   </div>
-  <button class="go" id="vsBot">Грати з Дуденком 🤖</button>
-  <button class="go ghost" id="train">🎯 Полігон: видно дугу польоту</button>
-  <button class="callbtn" id="callBtn">📨 Покликати колегу особисто</button>
-  <div class="lobby" id="lobby"><h3>Онлайн у службі</h3><div class="empty">Підключаюсь…</div></div>
   <div id="topStart" style="width:100%;max-width:420px"></div>
 </div>
 
@@ -265,7 +273,8 @@ function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let 
 
 let ground = new Float32Array(WW);
 let terrainDirty = true;
-function genTerrain(seed) {
+const SEATS3 = [50, WW / 2, WW - 50];
+function genTerrain(seed, tri) {
   const r = mulberry(seed);
   const waves = [0, 1, 2, 3].map((i) => ({ a: (r() * 50 + 20) / (i + 1), f: (r() * 2 + 1) * (i + 1) * Math.PI / WW, p: r() * 7 }));
   const base = WH - 170 + r() * 40;
@@ -275,9 +284,9 @@ function genTerrain(seed) {
   }
   // бугор посередині, щоб не стріляти по прямій
   const mx = WW / 2 + (r() - .5) * 60, mh = 70 + r() * 90;
-  for (let x = 0; x < WW; x++) ground[x] = Math.max(WH * .3, ground[x] - mh * Math.exp(-(((x - mx) / 70) ** 2)));
+  for (let x = 0; x < WW; x++) ground[x] = Math.max(WH * .3, ground[x] - (tri ? (mh * .85) * (Math.exp(-(((x - 140) / 34) ** 2)) + Math.exp(-(((x - (WW - 140)) / 34) ** 2))) : mh * Math.exp(-(((x - mx) / 70) ** 2))));
   // рівний майданчик під танком, краї плавно переходять у схил
-  for (const px of [55, WW - 55]) {
+  for (const px of tri ? SEATS3 : [55, WW - 55]) {
     const h = ground[px];
     for (let x = px - 46; x <= px + 46; x++) { const k = Math.max(0, (Math.abs(x - px) - 14) / 32), q = k * k * (3 - 2 * k); ground[x] = h + (ground[x] - h) * q; }
   }
@@ -323,14 +332,16 @@ function sendTurn(t, d) {
   L.push(m); Rel.sent = Date.now(); net.send(m.t, m.d);
 }
 function newGame(opts) {
-  genTerrain(opts.seed);
+  const list = opts.pl || [opts.p0, opts.p1], tri = list.length > 2; genTerrain(opts.seed, tri);
+  const sr = mulberry(opts.seed + 99), seats = tri ? [0, 1, 2].map((v) => [sr(), v]).sort((a, b) => a[0] - b[0]).map((q) => q[1]) : [0, 2]; // хто посередині, вирішує жереб
   const mk = (i, info) => ({
-    i, id: info.id, name: info.name, me: !!info.me, bot: !!info.bot,
-    x: i ? WW - 55 : 55, y: 0, a: i ? 135 : 45, p: 60, score: 0, moves: MOVES, shots: 0, w: 0,
-    ammo: loadout(opts.seed), frozen: 0, sealed: 0, lowgas: 0, helmet: 0, blind: 0, col: i ? ['#ff7a2e', '#9c3f0e'] : ['#f2c230', '#9a7a12'],
+    i, id: info.id, name: info.name, me: !!info.me, bot: !!info.bot, mine: !!info.me || (!!info.bot && (opts.mode === 'bot' || info.own === opts.my)), tg: -1, own: info.own, seen: Date.now(),
+    x: tri ? SEATS3[seats[i]] : i ? WW - 55 : 55, y: 0, a: [45, 60, 135][seats[i]], p: 60, score: 0, moves: MOVES, shots: 0, w: 0,
+    ammo: loadout(opts.seed), frozen: 0, sealed: 0, lowgas: 0, helmet: 0, blind: 0, col: [['#f2c230', '#9a7a12'], ['#ff7a2e', '#9c3f0e'], ['#5fd35a', '#25702a']][i],
   });
-  Gm = { train: !!opts.train, mode: opts.mode, mid: opts.mid, seed: opts.seed, opp: opts.opp, turn: 0, phase: 'aim', projs: [], players: [mk(0, opts.p0), mk(1, opts.p1)], timer: 45, inbox: {}, got: 0, sy: -1, seen: Date.now(), away: 0, said: '' };
-  Rel = { mid: opts.mid, log: {}, sync: null, sent: 0, dead: false };
+  Gm = { train: !!opts.train, mode: opts.mode, mid: opts.mid, seed: opts.seed, opp: opts.opp, turn: 0, phase: 'aim', projs: [], players: list.map((q, i) => mk(i, q)), timer: 45, inbox: {}, got: 0, sy: -1, away: 0, said: '' };
+  Rel = { mid: opts.mid, log: {}, sync: null, sent: 0, dead: false, go: opts.go, n: list.length };
+  room = joined = null; $('p2').hidden = !tri; $('hud').classList.toggle('tri', tri);
   for (const pl of Gm.players) pl.y = gAt(pl.x);
   if (Gm.train) for (const w of WEAPONS) if (!w.hidden) Gm.players[0].ammo[w.id] = 99;
   $('newField').hidden = !Gm.train;
@@ -339,10 +350,16 @@ function newGame(opts) {
   $('start').classList.remove('on'); $('over').classList.remove('on');
   resize(); ui();
   say(Gm.train ? '🎯 Полігон: пробуй будь-яку зброю' : Gm.players[0].me ? 'Твій постріл першим!' : `Першим стріляє ${Gm.players[0].name}`);
-  if (cur().bot) setTimeout(botTurn, 1300);
+  if (cur().bot && cur().mine) setTimeout(botTurn, 1300);
 }
-const cur = () => Gm.players[Gm.turn % 2];
-const other = (pl) => Gm.players[1 - pl.i];
+const cur = () => Gm.players[Gm.turn % Gm.players.length];
+const isTri = () => Gm.players.length > 2;
+// у дуелі це суперник, на трьох це обрана ціль (або найближчий, якщо не обирав)
+function other(pl) {
+  if (!isTri()) return Gm.players[1 - pl.i];
+  const o = Gm.players.filter((q) => q !== pl && !q.gone); if (!o.length) return Gm.players[(pl.i + 1) % 3];
+  return o.find((q) => q.i === pl.tg) || o.sort((a, b) => Math.abs(a.x - pl.x) - Math.abs(b.x - pl.x))[0];
+}
 function setWind() { const r = mulberry(Gm.seed + Gm.turn * 7919 + 13); Gm.wind = Math.round((r() * 2 - 1) * 10); if (Gm.force) { Gm.wind = Gm.force; Gm.force = 0; } }
 function canAct() { return Gm && Gm.phase === 'aim' && cur().me; }
 
@@ -370,10 +387,11 @@ function fire(a, p, wid) {
 }
 
 function hurt(pl, dmg, owner) {
-  const self = pl.i === owner, to = self ? other(Gm.players[owner]) : Gm.players[owner];
+  const self = pl.i === owner, to = self ? other(Gm.players[owner]) : Gm.players[owner]; if (pl.gone) return;
   const saved = pl.helmet && !self;
   if (saved) dmg = Math.max(1, Math.round(dmg / 2));
-  to.score += dmg; pl.hurt = 1;
+  if (self && isTri()) { for (const q of Gm.players) if (q !== pl) q.score += Math.ceil(dmg / 2); } else to.score += dmg;
+  pl.hurt = 1;
   anim.floats.push({ x: pl.x, y: pl.y - 30, t: 1.6, txt: (self ? 'сам собі −' : saved ? '⛑️ +' : '+') + dmg, c: self ? '#ff5a4e' : '#ffd34d' });
   if (!self) Gm.hit = (Gm.hit || 0) + dmg; else Gm.self = true;
 }
@@ -495,10 +513,10 @@ function impact(pr, x, y) {
   }
   if (w === 'sniffer') { pr.mode = 'walk'; pr.wk = 0; pr.dir = Math.sign(other(Gm.players[pr.owner]).x - x) || 1; pr.x = x; pr.y = gAt(x); Gm.projs2.push(pr); return; }
   if (w === 'swap') {
-    const [a, b] = Gm.players, ax = a.x, bx = b.x;
-    for (const pl of Gm.players) anim.booms.push({ x: pl.x, y: pl.y - 8, r: 26, t: 1, ice: true });
+    const a = Gm.players[pr.owner], b = other(a), ax = a.x, bx = b.x;
+    for (const pl of [a, b]) anim.booms.push({ x: pl.x, y: pl.y - 8, r: 26, t: 1, ice: true });
     a.x = bx; b.x = ax;
-    for (const pl of Gm.players) { pl.y = gAt(pl.x) - 40; pl.a = 180 - pl.a; }
+    for (const pl of [a, b]) { pl.y = gAt(pl.x) - 40; pl.a = 180 - pl.a; }
     tone(500, 1300, .4, 'sine', .08); Gm.note = rnd(['💼 Марго: поміняйтесь місцями!', '💼 Кадрова перестановка']); return;
   }
   if (w === 'helmet') {
@@ -738,16 +756,19 @@ function endTurn() {
   else say(rnd(['Мимо 💨', 'Повз, як премія', 'Майже!', 'Вітер підвів']));
   Gm.hit = 0; Gm.self = false;
   if (Gm.note) { say(Gm.note); Gm.note = ''; }
-  pl.frozen = pl.sealed = pl.lowgas = pl.blind = 0; op.helmet = 0;
-  if (Gm.mode === 'online' && pl.me) { Rel.sync = { mid: Gm.mid, to: Gm.opp, t: Gm.turn, g: Array.from(ground, (v) => Math.round(v * 10)), s: Gm.players.map((q) => q.score), y: Gm.players.map((q) => Math.round(q.y * 10)), x: Gm.players.map((q) => Math.round(q.x * 10)), fz: Gm.players.map((q) => q.frozen ? 1 : 0), st: Gm.players.map((q) => [q.sealed, q.lowgas, q.helmet, q.blind]) }; Rel.sent = Date.now(); net.send('sync', Rel.sync); }
+  pl.frozen = pl.sealed = pl.lowgas = pl.blind = 0; Gm.players[(Gm.turn + 1) % Gm.players.length].helmet = 0;
+  if (Gm.mode === 'online' && pl.mine) { Rel.sync = { mid: Gm.mid, to: Gm.opp, t: Gm.turn, g: Array.from(ground, (v) => Math.round(v * 10)), s: Gm.players.map((q) => q.score), y: Gm.players.map((q) => Math.round(q.y * 10)), x: Gm.players.map((q) => Math.round(q.x * 10)), fz: Gm.players.map((q) => q.frozen ? 1 : 0), st: Gm.players.map((q) => [q.sealed, q.lowgas, q.helmet, q.blind]) }; Rel.sent = Date.now(); net.send('sync', Rel.sync); }
   if (Gm.pendingSync && Gm.pendingSync.t === Gm.turn) applySync(Gm.pendingSync);
   if (Gm.train) { // на полігоні стріляєш тільки ти, зброя не закінчується
     Gm.turn += 2; op.frozen = op.sealed = op.lowgas = op.blind = 0; pl.moves = op.moves = MOVES; pl.shots = 0;
     for (const w of WEAPONS) if (!w.hidden) pl.ammo[w.id] = 99;
     pl.w = Gm.lastW || 0; Gm.force = 0; Gm.phase = 'aim'; setWind(); ui(); return;
   }
-  Gm.turn++; Gm.got = 0;
-  if (Gm.players.every((q) => q.shots >= SHOTS)) return gameOver();
+  nextTurn();
+}
+function nextTurn() {
+  Gm.got = 0; do Gm.turn++; while (cur().gone && Gm.players.some((q) => !q.gone));
+  if (Gm.players.every((q) => q.gone || q.shots >= SHOTS)) return gameOver();
   Gm.phase = 'aim'; Gm.timer = 45; Gm.idle = 0; setWind();
   { const c = cur(); if (c.sealed) c.w = 0; if (c.lowgas) c.p = Math.min(c.p, LOWGAS); }
   ui();
@@ -755,12 +776,13 @@ function endTurn() {
   if (cur().blind) setTimeout(() => say(cur().me ? '📝 Пишеш пояснювальну: кута й сили не видно' : `📝 ${cur().name} пише пояснювальну`), 1200);
   if (cur().lowgas) setTimeout(() => say(cur().me ? `🚱 Газ перекрито: сила до ${LOWGAS}` : `🚱 У ${cur().name} немає тиску`), 1200);
   if (cur().frozen) setTimeout(() => say(cur().me ? '❄️ Тебе заморозили: ствол і гусениці примерзли' : `❄️ ${cur().name} заморожений`), 1200);
-  if (cur().bot) setTimeout(botTurn, 1100);
+  if (isTri() && !cur().sealed && !cur().frozen) setTimeout(() => { if (Gm && Gm.phase === 'aim') say(cur().me ? '🎯 Твій хід! Ціль обирай угорі' : `Хід: ${cur().name}`); }, 1100);
+  if (cur().bot && cur().mine) setTimeout(botTurn, 1100);
 }
 function applySync(m) {
   for (let x = 0; x < WW; x++) ground[x] = m.g[x] / 10;
   const moved = Rel.log[Gm.turn] && Rel.log[Gm.turn].length; // вже поїхав у своєму ході: не відкидати назад
-  Gm.players.forEach((q, i) => { q.score = m.s[i]; if (!(q.me && moved)) { q.y = m.y[i] / 10; if (m.x) q.x = m.x[i] / 10; } if (m.fz) q.frozen = m.fz[i]; if (m.st) [q.sealed, q.lowgas, q.helmet, q.blind] = m.st[i]; });
+  Gm.players.forEach((q, i) => { q.score = m.s[i]; if (!(q.mine && q === cur() && moved)) { q.y = m.y[i] / 10; if (m.x) q.x = m.x[i] / 10; } if (m.fz) q.frozen = m.fz[i]; if (m.st) [q.sealed, q.lowgas, q.helmet, q.blind] = m.st[i]; });
   terrainDirty = true; Gm.pendingSync = null; ui();
 }
 
@@ -768,14 +790,14 @@ function menuTop(r) { if (r && r.top && r.top.length) Rating.render($('topStart'
 function gameOver(reason) {
   Gm.phase = 'over'; $('link').hidden = true; if (reason && Rel) Rel.dead = true;
   const late = reason === 'late';
-  const me = Gm.players.find((q) => q.me), op = other(me);
-  const win = !late && (reason === 'fled' || me.score > op.score), draw = !reason && me.score === op.score;
-  $('overT').textContent = reason === 'fled' ? `${op.name} втік з поля бою 🏃 Перемога!` : late ? 'Зв\'язок пропав 📡' : draw ? 'Нічия 🤝' : win ? 'Перемога! 🏆' : `Переміг ${op.name}`;
-  $('overS').innerHTML = `<div>${esc(me.name)} <b>${me.score}</b></div><div>${esc(op.name)} <b>${op.score}</b></div><div style="justify-content:center;color:#a49dd0">${win ? rnd(['Премія твоя 💰', 'Дуденко ридає в підсобці', 'Начальство задоволене']) : late ? 'Надто довго не було інтернету, бій закрито' : draw ? 'Обидва пишете пояснювальну' : rnd(['Пиши пояснювальну 📝', 'Догана в особову справу 📕', 'Наступного разу'])}</div>`;
+  const me = Gm.players.find((q) => q.me), rank = Gm.players.slice().sort((a, b) => (a.gone ? 1 : 0) - (b.gone ? 1 : 0) || b.score - a.score || (a.me ? 1 : -1)), tri = isTri(), place = rank.indexOf(me), op = tri ? rank[place ? 0 : 1] : other(me);
+  const win = !late && (reason === 'fled' || (tri ? place === 0 : me.score > op.score)), draw = !reason && me.score === op.score;
+  $('overT').textContent = tri && !late ? (draw ? 'Нічия за перше місце 🤝' : win ? 'Перше місце! 🏆' : `Переміг ${rank[0].name}`) : reason === 'fled' ? `${op.name} втік з поля бою 🏃 Перемога!` : late ? 'Зв\'язок пропав 📡' : draw ? 'Нічия 🤝' : win ? 'Перемога! 🏆' : `Переміг ${op.name}`;
+  $('overS').innerHTML = `${(tri ? rank : [me, op]).map((q, i) => `<div>${tri ? ['🥇', '🥈', '🥉'][i] + ' ' : ''}${esc(q.name)}${q.gone ? ' 🏃' : ''} <b>${q.score}</b></div>`).join('')}<div style="justify-content:center;color:#a49dd0">${win ? rnd(['Премія твоя 💰', 'Дуденко ридає в підсобці', 'Начальство задоволене']) : late ? 'Надто довго не було інтернету, бій закрито' : draw ? 'Обидва пишете пояснювальну' : rnd(['Пиши пояснювальну 📝', 'Догана в особову справу 📕', 'Наступного разу'])}</div>`;
   win && !draw ? SFX.win() : SFX.lose();
   setTimeout(() => $('over').classList.add('on'), 900);
   // очки рейтингу: перемога онлайн 3, над Дуденком 1, нічия онлайн 1
-  const pts = Gm.mode === 'online' ? (draw ? 1 : win ? 3 : 0) : (win && !draw ? 1 : 0);
+  const pts = Gm.mode === 'online' ? (draw ? 1 : win ? 3 : tri && !late && place === 1 ? 1 : 0) : (win && !draw ? Gm.players.length - 1 : 0);
   if (Gm.train) { $('overS').innerHTML += '<div style="justify-content:center;color:#5fd38d">🎯 Тренування, рейтинг не рахується</div>'; $('topEnd').className = ''; $('topEnd').innerHTML = ''; return; }
   $('overS').innerHTML += `<div style="justify-content:center;color:#5fd38d">${pts ? `+${pts} до рейтингу перемог` : 'Без очок у рейтинг'}</div>`;
   $('topEnd').className = ''; $('topEnd').innerHTML = '';
@@ -794,7 +816,8 @@ function simLand(a, p, x0, y0, tx) {
 }
 function botTurn() {
   if (!Gm || Gm.phase !== 'aim' || !cur().bot) return;
-  const b = cur(), t = other(b);
+  const b = cur(); if (isTri()) { const o = Gm.players.filter((q) => q !== b && !q.gone).sort((x, y) => y.score - x.score); b.tg = (Math.random() < .55 ? o[0] : rnd(o)).i; }
+  const t = other(b);
   let best = null, bd = 1e9;
   const right = t.x > b.x, aLo = b.frozen ? b.a : right ? 10 : 95, aHi = b.frozen ? b.a : right ? 85 : 170;
   for (let a = aLo; a <= aHi; a += 3) for (let p = 25; p <= maxP(b); p += 3) {
@@ -809,23 +832,36 @@ function botTurn() {
   b.w = WEAPONS.findIndex((w) => w.id === wid);
   // крутить стволом для краси
   const a0 = b.a, p0 = b.p; let k = 0;
-  const iv = setInterval(() => { k++; b.a = Math.round(a0 + (a - a0) * k / 20); b.p = Math.round(p0 + (p - p0) * k / 20); ui(); if (k >= 20) { clearInterval(iv); fire(a, p, wid); } }, 45);
+  const iv = setInterval(() => { k++; b.a = Math.round(a0 + (a - a0) * k / 20); b.p = Math.round(p0 + (p - p0) * k / 20); ui(); if (k >= 20) { clearInterval(iv); if (!Gm || cur() !== b || Gm.phase !== 'aim') return; if (Gm.mode === 'online') sendTurn('fire', { a, p, w: wid, tg: b.tg }); fire(a, p, wid); } }, 45);
   if (Math.random() < .5) say(rnd(['Дуденко цілиться… 🧐', 'Дуденко: зараз буде боляче', 'Дуденко дзвонить жінці порадитись']));
 }
 
 // ---------- мережа ----------
 const lobby = new Map(); // id -> {name,busy,last}
-let invite = null;
+let invite = null, pendingInv = null, room = null, joined = null; const asked = new Set();
+const goMsg = () => Rel.go && net.send('go', Rel.go);
+function startGo(d) { const k = d.pl.findIndex((q) => q[0] === net.me.id); if (k < 0 || (Gm && Gm.mid === d.mid)) return; hideToast(); newGame({ mode: 'online', mid: d.mid, seed: d.seed, my: k, pl: d.pl.map((q, i) => ({ id: q[0], name: q[1], bot: q[2], own: q[3], me: i === k })) }); }
+function dropped(q) { // пішов: у дуелі це перемога, на трьох решта грає далі
+  if (!Gm || Gm.phase === 'over' || q.me || q.gone) return; if (!isTri()) return gameOver('fled');
+  for (const z of Gm.players) if (z === q || z.own === q.i && z.bot) z.gone = 1;
+  if (!Gm.players.some((z) => !z.me && !z.gone)) return gameOver('fled');
+  say(`🏃 ${q.name} втік з поля бою`); if (cur().gone && Gm.phase === 'aim') nextTurn(); ui();
+}
 function onMsg(m) {
   const d = m.d || {};
-  if (Gm && Gm.mode === 'online' && Gm.opp === m.f && !(m.t === 'bye' && d.x)) { Gm.seen = Date.now(); Gm.away = 0; Gm.bye = m.t === 'bye'; }
+  const from = Gm && Gm.mode === 'online' && Gm.players.find((q) => q.id === m.f);
+  if (from && !(m.t === 'bye' && d.x)) { from.seen = Date.now(); Gm.away = 0; from.bye = m.t === 'bye'; }
   if (m.t === 'lob') {
     // суперник перезапустив гру: у цей бій він уже не повернеться
-    if (Gm && Gm.mode === 'online' && Gm.phase !== 'over' && Gm.wait && m.f !== Gm.opp && m.f[0] === 'u' && m.f.split('-')[0] === Gm.opp.split('-')[0]) gameOver('fled');
+    if (Gm && Gm.mode === 'online' && Gm.phase !== 'over' && !from && m.f[0] === 'u') { const q = Gm.players.find((z) => !z.me && !z.bot && !z.gone && z.wait && z.id.split('-')[0] === m.f.split('-')[0]); if (q) dropped(q); }
     lobby.set(m.f, { name: d.n, busy: d.b, last: performance.now() }); drawLobby(); return; }
-  if (m.t === 'bye') { lobby.delete(m.f); drawLobby(); return; }
+  if (m.t === 'bye') { lobby.delete(m.f); if (room) { room.pl = room.pl.filter((q) => q[0] !== m.f); drawRoom(); } drawLobby(); return; }
   if (d.to && d.to !== net.me.id) return;
-  if (m.t === 'can') { if (invite && invite.mid === d.mid) { invite = null; hideToast(); } return; }
+  if (m.t === 'room') return onRoom(m, d);
+  if (m.t === 'join') { if (Rel && Rel.go && Rel.mid === d.mid) return goMsg(); if (room && room.mid === d.mid && room.pl.length < 3 && !room.pl.some((q) => q[0] === m.f)) { room.pl.push([m.f, d.n]); tone(660, 880, .2, 'triangle', .1); haptic('medium'); if (room.pl.length === 3) return launchRoom(); drawRoom(); sendRoom(); } return; }
+  if (m.t === 'unjoin') { if (room && room.mid === d.mid) { room.pl = room.pl.filter((q) => q[0] !== m.f); drawRoom(); } return; }
+  if (m.t === 'go') { rooms.delete(d.mid); if (asking === d.mid && !joined) { asking = null; hideToast(); } if (joined && joined.mid === d.mid) startGo(d); return; }
+  if (m.t === 'can') { if (invite && invite.mid === d.mid) { invite = null; hideToast(); } if (joined && joined.mid === d.mid) { joined = null; toast('Бій на трьох скасовано', [['Ок', '#3a3560']]); } return; }
   if (m.t === 'inv') {
     // обидва натиснули одночасно: діє виклик того, в кого менший id, без зайвих питань
     if (pendingInv && pendingInv.to === m.f) {
@@ -833,7 +869,7 @@ function onMsg(m) {
       invite = { from: m.f, name: d.n, mid: d.mid, seed: d.seed }; hideToast(); accept(); return;
     }
     if (Gm && Gm.mid === d.mid) { net.send('acc', { to: m.f, mid: d.mid, n: net.me.name }); return; }
-    if (Gm && Gm.phase !== 'over' && $('start').classList.contains('on') === false && $('over').classList.contains('on') === false) { net.send('dec', { to: m.f, mid: d.mid, busy: 1 }); return; }
+    if (Gm && Gm.phase !== 'over' && $('start').classList.contains('on') === false && $('over').classList.contains('on') === false || room || joined) { net.send('dec', { to: m.f, mid: d.mid, busy: 1 }); return; }
     invite = { from: m.f, name: d.n, mid: d.mid, seed: d.seed };
     toast(`⚔️ ${esc(d.n)} викликає тебе на бій!`, [['Прийняти', '#5fd38d', () => accept()], ['Не зараз', '#3a3560', () => { net.send('dec', { to: invite.from, mid: invite.mid }); invite = null; }]]);
     haptic('heavy'); tone(660, 880, .2, 'triangle', .1); return;
@@ -846,10 +882,11 @@ function onMsg(m) {
   }
   if (m.t === 'dec' && pendingInv && d.mid === pendingInv.mid) { pendingInv = null; toast(d.busy ? 'Колега зараз у бою, спробуй пізніше' : 'Колега відмовився 🙃', [['Ок', '#3a3560', null]]); return; }
   if (!Gm || Gm.mode !== 'online' || d.mid !== Gm.mid) return;
-  if (m.t === 'aim') { const o = Gm.players.find((q) => !q.me); if (Gm.phase === 'aim' && cur() === o) { o.a = d.a; o.p = d.p; o.w = d.w; ui(); } return; }
-  if (m.t === 'leave') { if (Gm.phase !== 'over') gameOver('fled'); return; }
+  if (m.t === 'aim') { const o = cur(); if (Gm.phase === 'aim' && !o.mine && from === o) { o.a = d.a; o.p = d.p; o.w = d.w; if (d.tg !== undefined) o.tg = d.tg; ui(); } return; }
+  if (m.t === 'leave') { if (from) dropped(from); return; }
   if (m.t === 'end') {
     if (Gm.phase === 'over') return;
+    if (isTri()) { if (d.out) gameOver('late'); else if (from) dropped(from); return; }
     if (Gm.turn || Rel.log[0] || Gm.got) return gameOver('late');
     Gm = null; $('link').hidden = true; $('start').classList.add('on'); drawLobby(); // бій і не почався
     toast('Виклик уже застарів, виклич ще раз', [['Ок', '#3a3560', null]]); return;
@@ -859,31 +896,59 @@ function onMsg(m) {
 }
 // суперник раз на 2 с каже, що в нього вже є; чого бракує, те досилаємо
 function onStatus(m, d) {
-  if (pendingInv && d.mid === pendingInv.mid) return;
+  if ((pendingInv && d.mid === pendingInv.mid) || (joined && joined.mid === d.mid) || (room && room.mid === d.mid)) return;
+  if (Rel && Rel.n > 2 && Gm && Gm.mid === d.mid) { const q = Gm.players.find((z) => z.id === m.f); if (q && q.gone) { net.send('end', { mid: d.mid, to: m.f, out: 1 }); return; } }
   if (!Rel || Rel.mid !== d.mid || Rel.dead) { net.send('end', { mid: d.mid, to: m.f }); return; }
   if (Date.now() - Rel.sent < 1200) return;
   const L = Rel.log[d.t];
   if (L && d.n < L.length) { Rel.sent = Date.now(); for (const q of L.slice(d.n)) net.send(q.t, q.d); }
   if (Rel.sync && d.t >= Rel.sync.t && d.sy < Rel.sync.t) { Rel.sent = Date.now(); net.send('sync', Rel.sync); }
 }
+// ---------- кімната на трьох ----------
+function sendRoom() { net.send('room', { mid: room.mid, n: net.me.name, pl: room.pl }); room.at = Date.now(); }
+function openRoom() { if (!net || net.status !== 'online') { toast('Немає зв\'язку з сервером', [['Ок', '#3a3560']]); return; } audio(); const r = [...rooms.values()][0]; if (r) return joinRoom(r.mid, r.host, r.name); room = { mid: net.me.id + ':r' + Date.now(), pl: [[net.me.id, net.me.name]] }; sendRoom(); drawRoom(); }
+function drawRoom() {
+  if (!room) return; const n = room.pl.length, b = []; if (n === 2) b.push(['Почати, третім Дуденко', '#5fd38d', () => launchRoom()]); b.push(['Скасувати', '#3a3560', () => { net.send('can', { mid: room.mid }); room = null; }]);
+  toast(`Бій на трьох · ${n}/3<br><small>${room.pl.map((q) => esc(q[1])).join(', ')}<br>Колеги бачать запрошення, щойно відкриють гру</small>`, b);
+}
+function launchRoom() {
+  const pl = room.pl.map((q, i) => [q[0], q[1], 0, i]); while (pl.length < 3) pl.push(['bot', 'Дуденко', 1, 0]); const d = { mid: room.mid, seed: Math.floor(Math.random() * 1e9), pl };
+  hideToast(); newGame({ mode: 'online', mid: d.mid, seed: d.seed, my: 0, go: d, pl: pl.map((q, i) => ({ id: q[0], name: q[1], bot: q[2], own: q[3], me: i === 0 })) }); goMsg(); setTimeout(goMsg, 900); setTimeout(goMsg, 2500);
+}
+const rooms = new Map(); let asking = null; // показане запрошення зникає разом з кімнатою
+function onRoom(m, d) {
+  if (Gm && Gm.phase !== 'over') return; rooms.set(d.mid, { mid: d.mid, host: m.f, name: d.n, n: d.pl.length, last: Date.now() });
+  if (joined && joined.mid === d.mid) { joined.at = Date.now(); joined.in = d.pl.some((q) => q[0] === net.me.id); toast(`Бій на трьох · ${d.pl.length}/3<br><small>${d.pl.map((q) => esc(q[1])).join(', ')}</small>`, [['Вийти', '#3a3560', () => { net.send('unjoin', { to: joined.host, mid: joined.mid }); joined = null; }]]); }
+  else if (room && room.pl.length === 1 && d.pl.length < 3 && m.f < net.me.id) { room = null; joinRoom(d.mid, m.f, d.n); } // двоє відкрили одночасно: зливаємось в одну
+  else if (!room && !joined && !invite && !pendingInv && d.pl.length < 3 && !asked.has(d.mid)) { asked.add(d.mid); asking = d.mid; toast(`${esc(d.n)} збирає бій на трьох!`, [['Іду!', '#5fd38d', () => joinRoom(d.mid, m.f, d.n)], ['Не зараз', '#3a3560']]); haptic('heavy'); tone(660, 880, .2, 'triangle', .1); }
+  drawLobby();
+}
+function joinRoom(mid, host, name) { audio(); if (Gm) toMenu(); joined = { mid, host, at: Date.now() }; asked.add(mid); net.send('join', { to: host, mid, n: net.me.name }); toast(`Заходжу в бій: ${esc(name)}…`, [['Вийти', '#3a3560', () => { joined = null; }]]); }
+setInterval(() => {
+  const now = Date.now(); for (const [k, r] of rooms) if (now - r.last > 5000) { rooms.delete(k); if (asking === k && !joined && !room) hideToast(); if (asking === k) asking = null; drawLobby(); }
+  if (room && now - room.at > 1400) sendRoom();
+  if (joined) { if (!joined.in || now - joined.at > 3000) net.send('join', { to: joined.host, mid: joined.mid, n: net.me.name }); if (now - joined.at > 12000) { joined = null; toast('Кімнату закрито', [['Ок', '#3a3560']]); } }
+}, 1500);
 const WAIT_MS = 60000, BYE_MS = 20000;
 let tickAt = Date.now();
 function linkTick() {
   const now = Date.now(), gap = now - tickAt; tickAt = now;
   if (!Gm || Gm.mode !== 'online' || Gm.phase === 'over') { $('link').hidden = true; return; }
-  const live = net.live();
-  // свій обрив або згорнута гра: суперник тут ні до чого
-  if (!live || gap > 3000) { Gm.away += gap; Gm.seen = Math.min(now, Gm.seen + gap); }
+  const live = net.live(), them = Gm.players.filter((q) => !q.me && !q.bot && !q.gone);
+  // свій обрив або згорнута гра: суперники тут ні до чого
+  if (!live || gap > 3000) { Gm.away += gap; for (const q of them) q.seen = Math.min(now, q.seen + gap); }
   if (Gm.away > 90000) return gameOver('late');
-  const quiet = now - Gm.seen, left = Math.ceil(((Gm.bye ? BYE_MS : WAIT_MS) - quiet) / 1000);
-  if (left <= 0) return gameOver('fled');
-  Gm.wait = !live || quiet > 7000 || !!Gm.bye;
-  $('link').hidden = !Gm.wait;
-  if (Gm.wait) $('link').textContent = !live ? '📡 У тебе зник зв\'язок, відновлюю… Бій не пропаде' : `📡 ${other(me()).name} без зв'язку. Чекаю ще ${left} с`;
+  let txt = '', hold = !live; const c = cur(), turnOf = c.bot && !c.mine ? Gm.players[c.own] : c;
+  for (const q of them) {
+    const quiet = now - q.seen, left = Math.ceil(((q.bye ? BYE_MS : WAIT_MS) - quiet) / 1000);
+    if (left <= 0) { dropped(q); if (!Gm || Gm.phase === 'over') return; continue; }
+    q.wait = quiet > 7000 || !!q.bye; if (q.wait && (!isTri() || turnOf === q)) { hold = true; txt = `📡 ${q.name} без зв'язку. Чекаю ще ${left} с`; }
+  }
+  Gm.wait = hold; if (!live) txt = '📡 У тебе зник зв\'язок, відновлюю… Бій не пропаде';
+  $('link').hidden = !txt; if (txt) $('link').textContent = txt;
   if (live && now - (Gm.stAt || 0) > 1900) { Gm.stAt = now; net.send('st', { mid: Gm.mid, to: Gm.opp, t: Gm.turn, n: Gm.got, sy: Gm.sy }); }
 }
 setInterval(linkTick, 1000);
-let pendingInv = null;
 function challenge(id, name) {
   if (!lobby.has(id)) { toast(`${esc(name)} вже вийшов з гри`, [['Ок', '#3a3560', null]]); return; }
   if (invite && invite.from === id) { hideToast(); accept(); return; } // він уже викликав першим
@@ -901,20 +966,20 @@ function accept() {
   newGame({ mode: 'online', mid: iv.mid, seed: iv.seed, opp: iv.from, p0: { id: iv.from, name: iv.name }, p1: { id: net.me.id, name: net.me.name, me: true } });
 }
 function processPending() {
-  if (!Gm || Gm.mode !== 'online' || Gm.phase !== 'aim' || cur().me) return;
+  if (!Gm || Gm.mode !== 'online' || Gm.phase !== 'aim' || cur().mine) return;
   const m = (Gm.inbox[Gm.turn] || [])[Gm.got]; if (!m) return;
   Gm.got++; const d = m.d;
   if (m.t === 'mv') doMove(d.dir, true);
-  if (m.t === 'fire') { const o = cur(); o.w = WEAPONS.findIndex((w) => w.id === d.w); fire(d.a, d.p, d.w); }
+  if (m.t === 'fire') { const o = cur(); if (d.tg !== undefined) o.tg = d.tg; o.w = WEAPONS.findIndex((w) => w.id === d.w); fire(d.a, d.p, d.w); }
 }
 function drawLobby() {
   const el = $('lobby');
   if (!net || net.status !== 'online') { el.innerHTML = '<h3 style="color:#ffb347">Онлайн недоступний</h3><div class="empty">Немає зв\'язку з сервером. Можна грати з Дуденком.</div>'; return; }
   const now = performance.now();
   for (const [id, p] of lobby) if (now - p.last > 9000 || !net.peers.has(id)) lobby.delete(id);
-  const rows = [...lobby.entries()].map(([id, p]) => `<div class="p"><span>${esc(p.name)}</span>${p.busy ? '<span class="busy">у бою…</span>' : `<button data-id="${esc(id)}" data-n="${esc(p.name)}">Викликати</button>`}</div>`).join('');
+  const rows = [...rooms.values()].filter((q) => q.n < 3).map((q) => `<div class="p"><span>${esc(q.name)}: бій на трьох ${q.n}/3</span><button data-r="${esc(q.mid)}">Зайти</button></div>`).join('') + [...lobby.entries()].map(([id, p]) => `<div class="p"><span>${esc(p.name)}</span>${p.busy ? '<span class="busy">у бою…</span>' : `<button data-id="${esc(id)}" data-n="${esc(p.name)}">Викликати</button>`}</div>`).join('');
   el.innerHTML = '<h3>● Онлайн у службі</h3>' + (rows || '<div class="empty">Поки нікого. Скинь у групу, хай заходять, або грай з Дуденком.</div>');
-  el.querySelectorAll('button').forEach((b) => b.onclick = () => { audio(); challenge(b.dataset.id, b.dataset.n); });
+  el.querySelectorAll('button').forEach((b) => b.onclick = () => { audio(); const q = rooms.get(b.dataset.r); q ? joinRoom(q.mid, q.host, q.name) : challenge(b.dataset.id, b.dataset.n); });
 }
 function toast(html, btns) {
   $('toastT').innerHTML = html; const b = $('toastB'); b.innerHTML = '';
@@ -928,7 +993,7 @@ function me() { return Gm && Gm.players.find((q) => q.me); }
 let aimSendT = 0;
 function aimChanged() {
   ui();
-  if (Gm && Gm.mode === 'online' && canAct()) { const n = performance.now(); if (n - aimSendT > 180) { aimSendT = n; const p = cur(); net.send('aim', { mid: Gm.mid, a: p.a, p: p.p, w: p.w }); } }
+  if (Gm && Gm.mode === 'online' && canAct()) { const n = performance.now(); if (n - aimSendT > 180) { aimSendT = n; const p = cur(); net.send('aim', { mid: Gm.mid, a: p.a, p: p.p, w: p.w, tg: isTri() ? other(p).i : undefined }); } }
 }
 function nudge(k, dv) {
   if (!canAct()) return; const p = cur();
@@ -970,7 +1035,7 @@ function doMove(dir, remote) {
 $('mL').onclick = () => { if (canAct()) doMove(-1); }; $('mR').onclick = () => { if (canAct()) doMove(1); };
 $('fire').onclick = () => {
   if (!canAct()) return; const p = cur(), wid = WEAPONS[p.w].id;
-  if (Gm.mode === 'online') sendTurn('fire', { a: p.a, p: p.p, w: wid });
+  if (Gm.mode === 'online') { if (isTri()) p.tg = other(p).i; sendTurn('fire', { a: p.a, p: p.p, w: wid, tg: p.tg }); }
   fire(p.a, p.p, wid);
 };
 $('quit').onclick = () => {
@@ -979,12 +1044,17 @@ $('quit').onclick = () => {
   Gm.phase = 'over'; Gm = null; $('start').classList.add('on'); drawLobby();
 };
 const playBot = (train) => { audio(); newGame({ mode: 'bot', train, seed: Math.floor(Math.random() * 1e9), p0: { id: 'me', name: net ? net.me.name : 'Ти', me: true }, p1: { id: 'bot', name: train ? 'Дуденко 🎯' : 'Дуденко 🤖', bot: true } }); };
+$('vsBot2').onclick = () => { audio(); newGame({ mode: 'bot', seed: Math.floor(Math.random() * 1e9), my: 0, pl: [{ id: 'me', name: net ? net.me.name : 'Ти', me: true }, { id: 'b1', name: 'Дуденко 🤖', bot: true }, { id: 'b2', name: 'Кум Дуденка', bot: true }] }); };
+$('triBtn').onclick = openRoom;
+[0, 1, 2].forEach((i) => { $('p' + i).onclick = () => { if (!canAct() || !isTri() || Gm.players[i].me || Gm.players[i].gone) return; cur().tg = i; SFX.click(); aimSendT = 0; aimChanged(); }; });
 $('vsBot').onclick = () => playBot(false); $('train').onclick = () => playBot(true); $('newField').onclick = () => { if (Gm && Gm.train && Gm.phase === 'aim') playBot(true); };
 $('again').onclick = () => {
+  if (Gm && isTri()) { if (Gm.mode === 'online') { toMenu(); openRoom(); } else $('vsBot2').onclick(); return; }
   if (Gm && Gm.mode === 'online') { const id = Gm.opp, n = other(me()).name; $('over').classList.remove('on'); $('start').classList.add('on'); Gm = null; challenge(id, n); }
   else playBot(!!(Gm && Gm.train));
 };
-$('toMenu').onclick = () => { Gm = null; $('over').classList.remove('on'); $('start').classList.add('on'); drawLobby(); Rating.load('artillery2').then(menuTop); };
+function toMenu() { Gm = null; $('link').hidden = true; $('over').classList.remove('on'); $('start').classList.add('on'); drawLobby(); }
+$('toMenu').onclick = () => { toMenu(); Rating.load('artillery2').then(menuTop); };
 
 // тягни по полю, щоб цілитись
 const cv = $('c'), ctx = cv.getContext('2d');
@@ -1020,13 +1090,10 @@ function say(t) { Gm && (Gm.said = t, Gm.sayT = 2.6); }
 
 function ui() {
   if (!Gm) return;
-  const [a, b] = Gm.players, c0 = cur();
-  $('n0').textContent = a.name + (a.me ? ' (ти)' : ''); $('n1').textContent = b.name + (b.me ? ' (ти)' : '');
-  $('s0').textContent = a.score; $('s1').textContent = b.score;
-  $('p0').style.color = a.col[0]; $('p1').style.color = b.col[0];
-  $('p0').classList.toggle('on', c0 === a); $('p1').classList.toggle('on', c0 === b);
+  const c0 = cur(), aimT = isTri() && Gm.phase === 'aim' ? other(c0) : null;
+  Gm.players.forEach((q, i) => { $('n' + i).textContent = (q.gone ? '🏃 ' : aimT === q ? '🎯 ' : '') + q.name + (q.me ? ' (ти)' : ''); $('s' + i).textContent = q.score; $('p' + i).style.color = q.col[0]; $('p' + i).style.opacity = q.gone ? .4 : 1; $('p' + i).classList.toggle('on', c0 === q); });
   $('wind').textContent = Gm.wind === 0 ? 'штиль' : `вітер ${Gm.wind < 0 ? '←' : ''} ${Math.abs(Gm.wind)} ${Gm.wind > 0 ? '→' : ''}`;
-  $('shots').textContent = Gm.train ? `🎯 полігон · ${Gm.turn / 2 + 1}` : `постріл ${Math.min(SHOTS, Math.floor(Gm.turn / 2) + 1)} з ${SHOTS}`;
+  $('shots').textContent = Gm.train ? `🎯 полігон · ${Gm.turn / 2 + 1}` : `постріл ${Math.min(SHOTS, Math.floor(Gm.turn / Gm.players.length) + 1)} з ${SHOTS}`;
   const show = me() || c0, w = WEAPONS[c0.w];
   $('weap').innerHTML = `${w.e} ${w.name} <span style="color:#a49dd0">${c0.ammo[w.id] >= 99 ? '∞' : '×' + c0.ammo[w.id]}</span><small style="display:block;font:500 9.5px 'JetBrains Mono',monospace;color:#a49dd0;letter-spacing:0;text-transform:none;margin-top:2px">${w.d}</small>`;
   $('ang').textContent = c0.a + '°'; $('pow').textContent = c0.p; $('moves').textContent = c0.moves;
@@ -1126,7 +1193,7 @@ function frame(now) {
       if (!Gm.wait) Gm.timer -= dt / 60;
       if (Gm.mode === 'online') {
         if (cur().me && Gm.timer <= 0) $('fire').onclick();
-        if (!cur().me && Gm.timer < -60) gameOver('fled');
+        if (!cur().mine && Gm.timer < -60) dropped(cur().bot ? Gm.players[cur().own] : cur());
       }
     }
     if (Gm.sayT > 0) Gm.sayT -= dt / 60;
@@ -1146,7 +1213,8 @@ function draw(now, dt) {
   // вітрячок
   const wx = WW / 2, wy = 112;
   if (Gm.wind) { ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + Gm.wind * 4, wy); ctx.stroke(); ctx.beginPath(); ctx.moveTo(wx + Gm.wind * 4, wy); ctx.lineTo(wx + Gm.wind * 4 - Math.sign(Gm.wind) * 5, wy - 4); ctx.lineTo(wx + Gm.wind * 4 - Math.sign(Gm.wind) * 5, wy + 4); ctx.fill(); }
-  for (const pl of Gm.players) drawTank(pl);
+  for (const pl of Gm.players) if (!pl.gone) drawTank(pl);
+  if (isTri() && Gm.phase === 'aim') { const o = other(cur()); ctx.font = '15px system-ui'; ctx.textAlign = 'center'; ctx.fillText('🎯', o.x, o.y - 44 + Math.sin(now / 250) * 2); }
   for (const q of Gm.pins || []) { ctx.font = '10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText('📍', q.x, gAt(q.x) - 4); }
   for (const m of Gm.mines || []) { ctx.save(); ctx.translate(m.x + Math.sin(now / 45) * 1.2, gAt(m.x) - 7); ctx.font = '16px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText('⏰', 0, 0); ctx.restore(); }
   // приціл
@@ -1221,9 +1289,9 @@ function draw(now, dt) {
   }
 }
 
-Net.connect('artillery-9', onMsg).then((n) => {
+Net.connect('artillery-10', onMsg).then((n) => {
   net = n; drawLobby();
-  const beat = () => { const busy = !!(Gm && Gm.phase !== 'over'); n.send('lob', { n: n.me.name, b: busy ? 1 : 0 }); drawLobby(); };
+  const beat = () => { const busy = !!(Gm && Gm.phase !== 'over') || !!room || !!joined; n.send('lob', { n: n.me.name, b: busy ? 1 : 0 }); drawLobby(); };
   beat(); setInterval(beat, 3000);
 });
 Rating.load('artillery2').then(menuTop);
