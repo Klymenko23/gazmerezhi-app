@@ -561,6 +561,13 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 World.init($('c')); demo(); World.focus({}, true); window.addEventListener('resize', () => { World.resize(); if (Gm) { ['build', 'wait'].includes(Gm.phase) ? camFort(me().side) : camWide(); } });
+Net.guard(() => Gm && Gm.phase !== 'over', () => {
+  if ($('toast').classList.contains('on') && !Gm) return false;
+  if (!Gm) return false;
+  if (Gm.phase === 'over') { $('toMenu').onclick(); return true; }
+  toast('Вийти з бою?', [['Граю далі', '#4fae32', null], ['Вийти', '#e2352b', () => $('quit').onclick()]]);
+  return true;
+});
 Net.connect('forts-2', onMsg).then((n) => { net = n; drawLobby(); const beat = () => { n.send('lob', { n: n.me.name, b: (Gm && Gm.phase !== 'over') || room || joined ? 1 : 0 }); if (!Gm) drawLobby(); }; beat(); setInterval(beat, 3000); });
 Rating.load('forts').then(menuTop);
 requestAnimationFrame(frame);

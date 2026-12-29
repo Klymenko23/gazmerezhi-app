@@ -272,20 +272,22 @@ document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
 // games
 const hasBack = !!(tg && tg.BackButton && tg.initData);
 function closeGame() {
-  $('frame').classList.remove('on'); $('iframe').src = 'about:blank';
+  $('frame').classList.remove('on'); $('iframe').src = 'about:blank'; try { tg.disableClosingConfirmation(); } catch (e) {}
   if (hasBack) { try { tg.BackButton.hide(); } catch (e) {} }
 }
 document.querySelectorAll('.game[data-game]').forEach((b) => b.onclick = () => {
   $('iframe').src = b.dataset.game + '?v=' + Date.now(); $('frame').classList.add('on'); haptic();
   if (hasBack) { try { tg.BackButton.show(); } catch (e) {} }
 });
-if (hasBack) { try { tg.BackButton.onClick(closeGame); } catch (e) {} document.body.classList.add('tgback'); }
+// «назад»: спершу гра закриває своє віконце або питає про вихід з бою, і лише потім закривається сама
+function goBack() { try { const f = $('iframe').contentWindow; if (f.onBack && f.onBack()) return; } catch (e) {} closeGame(); }
+if (hasBack) { try { tg.BackButton.onClick(goBack); } catch (e) {} document.body.classList.add('tgback'); }
 // посилання з групи одразу відкриває потрібну гру
 try {
   const sp = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param;
   if (sp && /^[a-z]+$/.test(sp)) { const b = document.querySelector(`.game[data-game="${sp}/"]`); if (b) setTimeout(() => b.click(), 300); }
 } catch (e) {}
-$('close').onclick = closeGame;
+$('close').onclick = goBack;
 
 function totalsFor(p) {
   if (p === 'all') return S.total;

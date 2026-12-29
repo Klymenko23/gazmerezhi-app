@@ -90,5 +90,10 @@
     });
   }
 
-  window.Net = { connect };
+  // захист від випадкового виходу: кнопка «назад» і змахування застосунку під час бою
+  function guard(busy, back) {
+    window.onBack = back; let on = false;
+    setInterval(() => { const b = !!busy(); if (b === on) return; on = b; try { const w = window.parent.Telegram.WebApp; b ? w.enableClosingConfirmation() : w.disableClosingConfirmation(); } catch (e) {} }, 700);
+  }
+  window.Net = { connect, guard };
 })();

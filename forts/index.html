@@ -9,7 +9,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="../rating.js"></script>
-<script src="../net.js?2"></script>
+<script src="../net.js?3"></script>
 <script src="three.min.js"></script>
 <script src="world.js?2"></script>
 <style>
@@ -55,7 +55,7 @@ canvas{position:absolute;inset:0;display:block}
 .ctl small{display:block;font:700 9px 'JetBrains Mono',monospace;color:var(--muted)}
 .ctl button{width:44px;align-self:stretch;background:none;border:0;font:900 22px Unbounded,sans-serif;color:var(--red)}
 .ctl button:disabled{color:#c9ad7a}
-.overlay{position:fixed;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;overflow-y:auto;padding:22px 16px 26px;text-align:center;background:linear-gradient(rgba(18,70,120,.35),rgba(18,60,100,.72));touch-action:pan-y}
+.overlay{position:fixed;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;overflow-y:auto;overscroll-behavior:contain;padding:22px 16px 26px;text-align:center;background:linear-gradient(rgba(18,70,120,.35),rgba(18,60,100,.72));touch-action:pan-y}
 .overlay.on{display:flex}
 .overlay::before,.overlay::after{content:'';margin:auto}
 h1{font-size:38px;line-height:1;margin:0 0 14px;font-weight:900;color:var(--gold);-webkit-text-stroke:9px var(--ink);paint-order:stroke fill}
@@ -139,6 +139,6 @@ h2{font-size:23px;margin:0 0 10px;font-weight:900;color:#fff;-webkit-text-stroke
 </div>
 <div id="link" hidden></div>
 <div class="toast" id="toast"><div id="toastT"></div><div class="btns" id="toastB"></div></div>
-<script src="game.js?3"></script>
+<script src="game.js?4"></script>
 </body>
 </html>
