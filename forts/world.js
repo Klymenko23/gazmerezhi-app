@@ -6,7 +6,7 @@
   const BACK = -30, BACKX = 3.4; // третя фортеця стоїть на задньому плані
   const cellX = (side, c) => side === 2 ? BACKX + c - 3 : (side ? 1 : -1) * (FRONT + (COLS - 1 - c));
   let R, scene, cam, sun, sea, clouds = [], gulls = [], hillMesh = null, grid, ghost, aimDots = [], trailLine, camLight;
-  let slow = .016, quality = 2, W = 1, H = 1, time = 0, shake = 0;
+  let frameN = 0, slow = .016, quality = 2, W = 1, H = 1, time = 0, shake = 0;
   const view = { x: 0, y: 6, w: 27, tilt: .2, yaw: 0 }, goal = { ...view };
   const mats = {}, geos = {};
 
@@ -273,7 +273,7 @@
   function resize() { const p = R.domElement.parentElement; W = p.clientWidth; H = p.clientHeight; R.setSize(W, H, false); R.domElement.style.width = W + 'px'; R.domElement.style.height = H + 'px'; cam.aspect = W / H; cam.updateProjectionMatrix(); }
   function focus(v, snap) { Object.assign(goal, v); if (snap) Object.assign(view, goal); }
   function placeCam(dt) {
-    const k = 1 - Math.pow(.0025, dt); for (const q of ['x', 'y', 'w', 'tilt', 'yaw']) view[q] += (goal[q] - view[q]) * k;
+    const k = 1 - Math.pow(.0009, dt); for (const q of ['x', 'y', 'w', 'tilt', 'yaw']) view[q] += (goal[q] - view[q]) * k;
     const d = view.w / 2 / (Math.tan(cam.fov * Math.PI / 360) * cam.aspect), sx = (Math.random() - .5) * shake, sy = (Math.random() - .5) * shake; shake *= Math.pow(.02, dt);
     cam.position.set(view.x + Math.sin(view.yaw) * d + sx, view.y + Math.sin(view.tilt) * d + sy, Math.cos(view.yaw) * Math.cos(view.tilt) * d);
     scene.fog.near = d + 42; scene.fog.far = d + 230;
@@ -317,6 +317,13 @@
     else if (k === 'plane') { const s = new T.BufferGeometry(); s.setAttribute('position', new T.Float32BufferAttribute([.6, 0, 0, -.5, .06, .45, -.4, .03, 0, .6, 0, 0, -.4, .03, 0, -.5, .06, -.45, .6, 0, 0, -.4, .03, 0, -.45, -.3, 0], 3)); s.computeVertexNormals(); const m = new T.Mesh(s, new T.MeshStandardMaterial({ color: '#ffffff', side: T.DoubleSide, flatShading: true })); m.scale.setScalar(1.3); m.castShadow = true; g.add(m); }
     else if (k === 'chair') { g.add(mesh(box(.7, .16, .7), M('#2f4a7a'), 0, 0)); const b = mesh(box(.14, .75, .66), M('#2f4a7a'), -.33, .4); g.add(b); g.add(mesh(cyl(.06, .06, .35, 8), M('#444'), 0, -.22)); for (const [x, z] of [[.3, .3], [-.3, .3], [.3, -.3], [-.3, -.3]]) g.add(mesh(sph(.1, 8), M('#222'), x, -.42, z)); g.up = 1; }
     else if (k === 'fire') { const b = mesh(cyl(.14, .2, .5, 12), M('#3f9a52', { roughness: .2 })); g.add(b); g.add(mesh(cyl(.07, .07, .25, 8), M('#3f9a52'), 0, .35)); g.add(new T.Mesh(sph(.13, 8), new T.MeshBasicMaterial({ color: '#ffb52e' }))); g.children[2].position.y = .52; }
+    else if (k === 'hook') { const h = new T.Mesh(geos.hk || (geos.hk = new T.TorusGeometry(.32, .09, 8, 18, 4.4)), M('#ffb400', { metalness: .3 })); h.rotation.z = -2.6; g.add(h); g.add(mesh(cyl(.12, .16, .36, 10), M('#3a4048'), 0, .5)); }
+    else if (k === 'rust') { g.add(mesh(sph(.34, 12), M('#d2691e', { roughness: .25, transparent: true, opacity: .9 }))); g.add(mesh(cyl(.1, .12, .3, 10), M('#e8e2d0'), 0, .42)); g.add(mesh(cyl(.13, .13, .1, 10), M('#7a4a20'), 0, .6)); }
+    else if (k === 'wave') { const b = mesh(sph(.44, 14), M('#2fa8e0', { roughness: .08, transparent: true, opacity: .85, envMapIntensity: 1 })); g.add(b); g.add(mesh(sph(.2, 10), M('#dff6ff'), .16, .2, .3)); }
+    else if (k === 'zap') { g.add(mesh(sph(.34, 12), new T.MeshBasicMaterial({ color: '#fff27a' }))); for (let i = 0; i < 3; i++) { const t = new T.Mesh(geos.zr || (geos.zr = new T.TorusGeometry(.5, .035, 6, 20)), new T.MeshBasicMaterial({ color: '#7de8ff' })); t.rotation.set(i * 1.1, i * .9, 0); g.add(t); } }
+    else if (k === 'mole') { const b = mesh(sph(.36, 12), M('#6b4a32')); b.scale.set(1.35, 1, 1); g.add(b); g.add(mesh(sph(.13, 8), M('#ff9aa8'), .5)); const h = mesh(sph(.3, 12), M('#ffd21f'), .12, .2); h.scale.y = .8; g.add(h); for (const z of [-.2, .2]) g.add(mesh(sph(.06, 8), M('#111'), .36, .1, z)); }
+    else if (k === 'drone') { g.add(mesh(box(.7, .2, .34), M('#39424d'))); g.add(mesh(sph(.14, 10), M('#e2352b'), .38)); for (const x of [-.4, .4]) for (const z of [-.42, .42]) { g.add(mesh(cyl(.24, .24, .03, 12), M('#c9d4de', { transparent: true, opacity: .65 }), x, .18, z)); } g.scale.setScalar(1.4); }
+    else if (k === 'vac') { g.add(mesh(sph(.42, 14), M('#5ccf6a', { roughness: .15 }))); const t = new T.Mesh(geos.tor2 || (geos.tor2 = new T.TorusGeometry(.2, .05, 8, 16)), M('#dfffe0')); t.scale.setScalar(2.4); t.rotation.x = 1.3; g.add(t); }
     else if (k === 'drill') { const c = mesh(new T.ConeGeometry(.3, .9, 12), M('#b9c7d3', { metalness: .6, roughness: .25 })); c.rotation.z = -Math.PI / 2; g.add(c); const b = mesh(cyl(.3, .3, .3, 14), M('#e2352b'), -.55); b.rotation.z = Math.PI / 2; g.add(b); }
     else if (k === 'seal') { const b = mesh(cyl(.32, .32, .2, 18), M('#c62828')); b.rotation.x = Math.PI / 2; g.add(b); const r = new T.Mesh(geos.tor2 || (geos.tor2 = new T.TorusGeometry(.2, .05, 8, 16)), M('#cfd8df')); r.position.y = .38; g.add(r); }
     else { const s = k === 'big' ? 1.5 : k === 'small' ? .75 : 1; const b = mesh(cyl(.2, .2, .55, 14), M('#e2352b', { roughness: .3 })); b.rotation.z = Math.PI / 2; g.add(b); for (const x of [-.27, .27]) g.add(mesh(sph(.2, 12), M('#e2352b', { roughness: .3 }), x)); g.add(mesh(cyl(.09, .09, .16, 8), M('#f2f2f2'), .52)); g.children[3].rotation.z = Math.PI / 2; const y = mesh(cyl(.21, .21, .12, 14), M('#ffd21f'), 0); y.rotation.z = Math.PI / 2; g.add(y); g.scale.setScalar(s); }
@@ -326,12 +333,13 @@
     const seen = new Set();
     for (const p of list) {
       let m = shots.get(p); if (!m) { m = shotMesh(p.k); scene.add(m); shots.set(p, m); }
-      seen.add(p); m.position.set(p.x, p.y, 0);
-      if (p.k === 'plane' || p.k === 'drill') { m.rotation.z = Math.atan2(p.vy, p.vx); if (p.k === 'drill') m.rotation.x += .5; }
+      seen.add(p); const X = p.dx === undefined ? p.x : p.dx, Y = p.dy === undefined ? p.y : p.dy; m.position.set(X, Y, 0); m.visible = !p.dig;
+      if (p.k === 'drone') { m.rotation.z = p.fly ? Math.sin(time * 6) * .06 : Math.atan2(p.vy, Math.abs(p.vx)) * .5 * Math.sign(p.vx); m.scale.x = (p.vx < 0 ? -1 : 1) * 1.4; }
+      else if (p.k === 'plane' || p.k === 'drill') { m.rotation.z = Math.atan2(p.vy, p.vx); if (p.k === 'drill') m.rotation.x += .5; }
       else if (p.k === 'stamp') m.rotation.z = p.drop ? 0 : m.rotation.z + .08;
       else if (p.k === 'chair') { m.rotation.z = p.roll ? 0 : m.rotation.z - .09; m.scale.x = p.vx < 0 ? -1 : 1; }
       else m.rotation.z -= .16 * Math.sign(p.vx || 1);
-      if (p.k !== 'clip' && Math.random() < .7) puff(p.x, p.y, 0, p.k === 'fire' ? '#ffb52e' : '#ffffff', p.k === 'fire' ? .2 : .13, .5);
+      if (p.k !== 'clip' && !p.dig && Math.random() < .7) puff(X, Y, 0, p.k === 'fire' ? '#ffb52e' : '#ffffff', p.k === 'fire' ? .2 : .13, .5);
     }
     for (const [p, m] of [...shots]) if (!seen.has(p)) { scene.remove(m); shots.delete(p); }
   }
@@ -371,6 +379,12 @@
     s.position.set(x, y, 1.6); s.userData = { t: 0, w: view.w * .33 * sc }; scene.add(s); words.push(s);
   }
   const words = [], flyers = [];
+  const lifts = [];
+  function yank(cell, x, y, team, k) { // евакуатор тягне блок у небо
+    const c = { ...cell, mesh: null }, m = buildCell(c, team); m.position.set(x, y, 0); if (m.bub) m.bub.visible = false; scene.add(m); const rope = new T.Mesh(cyl(.035, .035, 30, 6), M('#33373c')); rope.position.y = 15.4; m.add(rope); lifts.push({ m, t: -k * .12, v: 0 });
+  }
+  function bolt(x, y0, y1) { const P = []; for (let i = 0; i <= 12; i++) P.push(new T.Vector3(x + (i && i < 12 ? (Math.random() - .5) * 1.1 : 0), y0 + (y1 - y0) * i / 12, 1.4)); for (const [w, c] of [[.16, '#fff6a8'], [.42, '#ffd21f']]) { const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(P, false, 'catmullrom', .05), 40, w, 6), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: w < .2 ? 1 : .4, depthWrite: false })); m.userData.t = 0; scene.add(m); beams.push(m); } boom(x, y1 + .5, 1.1); shake = 1; }
+  function suck(x, y) { for (let i = 0; i < 26; i++) { const a = Math.random() * 7, d = 2.6 + Math.random(); part({ tx: 'glow', x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, z: 1.5, c: '#a8ff9a', s: .12, life: .4, vx: -Math.cos(a) * d * 2.4, vy: -Math.sin(a) * d * 2.4 }); } }
   function eject(x, y, dir, foe) { // начальник вилітає з фортеці
     const p = person(foe ? 'foe' : 'me'); p.position.set(x, y, 1.2); p.scale.setScalar(1.5); scene.add(p); flyers.push({ p, vx: dir * 3.2, vy: 15, t: 0 });
   }
@@ -397,8 +411,8 @@
       m.position.set(u.x + (cell.shk ? (Math.random() - .5) * cell.shk : 0), cell.vy, u.z || 0); if (cell.shk) cell.shk = cell.shk < .01 ? 0 : cell.shk * .86;
       if (cell.burn > 0 && Math.random() < dt * 22) part({ tx: Math.random() < .8 ? 'fire' : 'smoke', x: u.x + (Math.random() - .5) * .7, y: cell.vy + (Math.random() - .3) * .7, z: (u.z || 0) + 1.35, c: ['#ffd23a', '#ff8a1f', '#ff5216', '#ff7a1a'][Math.floor(Math.random() * 4)], s: .2 + Math.random() * .16, life: .6, vy: 1.8, grow: .1 });
       if (m.wheel) m.wheel.rotation.z = time;
-      if (m.lamp) m.lamp.material.emissiveIntensity = cell.used ? 0 : 1 + Math.sin(time * 6);
-      if (m.bub) { const q = m.bub.material.uniforms; q.k.value += ((cell.used ? 0 : 1) - q.k.value) * .08; if (cell.zap) { q.hit.value = 1; cell.zap = 0; } q.hit.value *= .9; } if (m.dish && !cell.used) m.dish.rotation.y = Math.sin(time * .8) * .7;
+      if (m.lamp) m.lamp.material.emissiveIntensity = 1 + Math.sin(time * 6);
+      if (m.bub) { const q = m.bub.material.uniforms; q.k.value += ((cell.hp < cell.max * .5 ? .75 : 1) - q.k.value) * .08; if (cell.zap) { q.hit.value = 1; cell.zap = 0; } q.hit.value *= .9; } if (m.dish) m.dish.rotation.y = Math.sin(time * .8) * .7;
       if (m.barrel) { m.rec = (m.rec || 0) * .88; m.barrel.position.x = -Math.cos(m.barrel.rotation.z) * m.rec * .35; }
       if (m.person) { const h = m.person.head; h.rotation.y = (u.side ? -1 : 1) * .45 + Math.sin(time * 1.3 + u.side) * .25; m.person.position.y = -.5 + Math.abs(Math.sin(time * (cell.hp < 40 ? 9 : 2.4))) * (cell.hp < 40 ? .07 : .025); m.person.rotation.y = (u.side ? -1 : 1) * .3; }
     }
@@ -406,9 +420,11 @@
     for (let i = rings.length - 1; i >= 0; i--) { const g = rings[i], u = g.userData; u.t += dt * 2.6; g.scale.setScalar(u.r * (.4 + u.t * 1.9)); g.material.opacity = Math.max(0, .85 * (1 - u.t)); if (u.t >= 1) { scene.remove(g); g.material.dispose(); rings.splice(i, 1); } }
     if (boomL) boomL.intensity *= Math.pow(.0008, dt);
     for (let i = words.length - 1; i >= 0; i--) { const s = words[i], u = s.userData; u.t += dt; const e = Math.min(1, u.t * 6), z = u.w * (e < 1 ? e * 1.25 : 1 + Math.max(0, .25 - (u.t - .16) * 1.5)); s.scale.set(z, z * .375, 1); s.position.y += dt * .8; s.material.opacity = u.t > 1 ? Math.max(0, 1 - (u.t - 1) * 2.5) : 1; if (u.t > 1.45) { scene.remove(s); s.material.map.dispose(); s.material.dispose(); words.splice(i, 1); } }
+    for (let i = lifts.length - 1; i >= 0; i--) { const f = lifts[i]; f.t += dt; if (f.t < 0) continue; f.v += 26 * dt; f.m.position.y += f.v * dt; f.m.rotation.z = Math.sin(f.t * 9) * .16; if (f.t > 1.5) { scene.remove(f.m); lifts.splice(i, 1); } }
     for (let i = flyers.length - 1; i >= 0; i--) { const f = flyers[i]; f.t += dt; f.vy -= 11 * dt; f.p.position.x += f.vx * dt; f.p.position.y += f.vy * dt; f.p.position.z += dt * .8; f.p.rotation.z += dt * 7; f.p.rotation.y += dt * 3; if (Math.random() < .5) puff(f.p.position.x, f.p.position.y, .8, '#ffffff', .16, .5); if (f.p.position.y < SEA - .5 && f.vy < 0) { splash(f.p.position.x); scene.remove(f.p); flyers.splice(i, 1); } }
     for (let i = beams.length - 1; i >= 0; i--) { const b = beams[i]; b.userData.t += dt; b.material.opacity = 1 - b.userData.t * 3; if (b.userData.t > .33) { scene.remove(b); b.geometry.dispose(); beams.splice(i, 1); } }
+    const busy = shots.size || parts.length || lifts.length || flyers.length || [...live].some((m) => m.scale.x < 1 || (m.userData.cell && (m.userData.cell.shk || m.userData.cell.vy > m.userData.ty))); R.shadowMap.autoUpdate = false; if (busy || (frameN++ % 6 === 0)) R.shadowMap.needsUpdate = true;
     R.render(scene, cam);
   }
-  window.World = { COLS, ROWS, FRONT, CX, DEPTH, SEA, cellX, init, setTeams, setHill, resize, focus, view, pick, toScreen, syncForts, aimBarrel, recoil, syncShots, boom, debris, splash, word, beam, puff, eject, setAim, setTrail, setGrid, setGhost, render, get info() { return R.info.render; } };
+  window.World = { COLS, ROWS, FRONT, CX, DEPTH, SEA, cellX, init, setTeams, setHill, resize, focus, view, pick, toScreen, syncForts, aimBarrel, recoil, syncShots, boom, debris, splash, word, beam, puff, eject, yank, bolt, suck, setAim, setTrail, setGrid, setGhost, render, get info() { return R.info.render; } };
 })();

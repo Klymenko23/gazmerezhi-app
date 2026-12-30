@@ -11,7 +11,7 @@
 <script src="../rating.js"></script>
 <script src="../net.js?3"></script>
 <script src="three.min.js"></script>
-<script src="world.js?5"></script>
+<script src="world.js?6"></script>
 <style>
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root{--ink:#3a2210;--wood:#8a5a2c;--wood-d:#5e3a18;--paper:#fff3d8;--paper-d:#ecd6a6;--gold:#ffcb2e;--gold-d:#b97f00;--red:#e2352b;--green:#4fae32;--green-d:#2f7a18;--muted:#8a6b48}
@@ -91,6 +91,10 @@ h2{font-size:23px;margin:0 0 10px;font-weight:900;color:#fff;-webkit-text-stroke
 .goal{color:#fff;font-weight:800;font-size:14px;line-height:1.4;max-width:330px;margin-bottom:12px;text-shadow:0 2px 0 rgba(20,40,60,.6)}
 .how{display:flex;gap:8px;width:100%;max-width:420px;margin-bottom:14px}.how div{flex:1;background:rgba(255,243,216,.94);border-radius:13px;padding:8px 4px;font-size:10px;font-weight:800;line-height:1.3}.how i{display:block;font-style:normal;font-size:27px;line-height:1.2}
 #shots{color:#ffcb2e;letter-spacing:2px;font-size:10px}
+#emoBox{position:absolute;left:8px;right:8px;bottom:56px;z-index:4;display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(58,34,16,.88);padding:8px;border-radius:16px}#emoBox button{background:var(--paper);border:0;border-radius:11px;padding:11px 6px;font:800 11.5px Unbounded,sans-serif}
+.pl.rdy{border-color:var(--green)}.pl.rdy span::after{content:' ✔';color:var(--green-d)}
+.vs{text-align:center;font:900 34px/1.1 Unbounded,sans-serif;padding:2px 0 8px;color:var(--green-d)}.vs small{display:block;font:700 11px 'JetBrains Mono',monospace;color:var(--muted);margin-bottom:3px}
+#modes{display:flex;gap:7px;align-items:center;width:100%;max-width:420px;margin-bottom:12px;color:#fff;font-weight:800;font-size:11px}#modes button{flex:1;border:3px solid transparent;border-radius:12px;background:rgba(255,243,216,.75);padding:10px 4px;font:800 11.5px Unbounded,sans-serif}#modes button.on{background:var(--paper);border-color:var(--red)}
 </style>
 </head>
 <body>
@@ -106,6 +110,8 @@ h2{font-size:23px;margin:0 0 10px;font-weight:900;color:#fff;-webkit-text-stroke
         <div class="pl c" id="p2" hidden><span id="n2"></span><div class="bar"><i id="h2"></i></div></div>
       </div>
       <button class="fbtn" id="spy" style="left:8px;bottom:8px">🔭 Оглянути</button>
+      <button class="fbtn" id="emoBtn" style="left:50%;transform:translateX(-50%);bottom:8px;font-size:17px">💬</button>
+      <div id="emoBox" hidden></div>
       <button class="fbtn" id="quit" style="right:8px;bottom:8px">Вийти</button>
     </div>
     <div class="banner" id="banner"></div>
@@ -136,15 +142,16 @@ h2{font-size:23px;margin:0 0 10px;font-weight:900;color:#fff;-webkit-text-stroke
   <div class="goal">Дістань чужого начальника раніше, ніж дістануть твого</div>
   <div class="how"><div><i>🏰</i>обери фортецю</div><div><i>💣</i>розбий чужу</div><div><i>🎁</i>візьми премію</div></div>
   <button class="go" id="vsBot">Штурмувати Дуденка</button>
+  <div id="modes"><span>Стріляти</span><button data-v="0">По черзі</button><button data-v="1">Одночасно</button></div>
   <button class="go alt" id="vsBot2">Один проти двох: Дуденко і його кум</button>
   <div class="card" id="lobby"><h3>Онлайн у службі</h3><div class="empty">Підключаюсь…</div></div>
   <button class="go" id="triBtn" style="background:#6fd044;box-shadow:0 5px 0 var(--green-d)">Зібрати бій на трьох</button>
   <button class="go alt" id="callBtn">📨 Покликати колегу особисто</button>
   <div class="card"><ol>
-    <li>Стріляєте по черзі, по 2 постріли за раунд. Тягни пальцем: куди тягнеш, туди й полетить.</li>
+    <li>Стріляєте по черзі, 2 залпи за раунд. Тягни пальцем: куди тягнеш, туди й полетить.</li>
     <li>Вибив опору, і все зверху валиться. Збив гармату, і суперник стріляє лише з рогатки.</li>
     <li>Після раунду обираєш премію, латаєш стіни, купуєш зброю.</li>
-    <li>На трьох кожен сам за себе: ціль обираєш, торкнувшись імені вгорі.</li>
+    <li>На трьох стріляєте по черзі, кожен сам за себе: ціль обираєш, торкнувшись імені вгорі.</li>
   </ol></div>
   <div id="topStart" style="width:100%;max-width:420px"></div>
 </div>
@@ -157,6 +164,6 @@ h2{font-size:23px;margin:0 0 10px;font-weight:900;color:#fff;-webkit-text-stroke
 </div>
 <div id="link" hidden></div>
 <div class="toast" id="toast"><div id="toastT"></div><div class="btns" id="toastB"></div></div>
-<script src="game.js?7"></script>
+<script src="game.js?8"></script>
 </body>
 </html>
