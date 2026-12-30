@@ -212,7 +212,7 @@
     // обрій: зелені пагорби, храм, газгольдери
     const far = new T.Group(); scene.add(far);
     for (const [x, z, s, c] of [[-26, -52, 9, '#7fbf5c'], [-10, -58, 12, '#6fb150'], [9, -56, 10, '#86c663'], [27, -52, 11, '#74b655']]) { const m = mesh(sph(1, 16), M(c, { flatShading: true }), x, SEA - .5, z, false); m.scale.set(s * 1.6, s * .42, s * .6); far.add(m); }
-    far.add(church(-11, -47, 1.5)); far.add(church(12, -46, 1.1));
+    far.add(church(-22, -50, 1.5)); far.add(church(1.5, -50, 1.2));
     for (const x of [21, 25.5]) { far.add(mesh(sph(1.9, 18), M('#fff6df', { roughness: .4 }), x, 2.6, -46, false)); far.add(mesh(cyl(1.93, 1.93, .35, 20), M('#ffc61a'), x, 2.6, -46, false)); for (const q of [-1.2, 1.2]) far.add(mesh(cyl(.12, .12, 3.4, 6), M('#98a5b0'), x + q, .3, -46, false)); }
     // хмари
     for (let i = 0; i < 7; i++) { const g = new T.Group(), r = seeded(i + 4), m = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 1, emissive: '#9fb7c8', emissiveIntensity: .35 }); for (let k = 0; k < 5; k++) { const b = new T.Mesh(sph(1, 12), m); b.position.set((k - 2) * 1.25, r() * .6, r() * .8); const s = 1.5 - Math.abs(k - 2) * .35; b.scale.set(s * 1.15, s * .8, s); g.add(b); } g.position.set(-34 + i * 12, 10 + (i * 37 % 13), -26 - (i % 3) * 7); g.userData.v = .25 + r() * .3; scene.add(g); clouds.push(g); }
@@ -222,7 +222,7 @@
     const pts = []; for (let c = 0; c <= COLS; c++) pts.push(c - COLS / 2, 0, 0, c - COLS / 2, ROWS, 0); for (let r = 0; r <= ROWS; r++) pts.push(-COLS / 2, r, 0, COLS / 2, r, 0);
     const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); grid.add(new T.LineSegments(lg, new T.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: .5 })));
     ghost = new T.Mesh(new T.BoxGeometry(1, 1, DEPTH), new T.MeshBasicMaterial({ color: '#7dff8a', transparent: true, opacity: .4, depthWrite: false })); ghost.visible = false; scene.add(ghost);
-    for (let i = 0; i < 16; i++) { const d = new T.Mesh(sph(.13, 8), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .95 - i * .045, depthTest: false })); d.renderOrder = 5; d.visible = false; scene.add(d); aimDots.push(d); }
+    for (let i = 0; i < 24; i++) { const d = new T.Mesh(sph(.13, 8), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .95 - i * .03, depthTest: false })); d.renderOrder = 5; d.visible = false; scene.add(d); aimDots.push(d); }
     trailLine = new T.Line(new T.BufferGeometry(), new T.LineDashedMaterial({ color: '#ffffff', transparent: true, opacity: .45, dashSize: .35, gapSize: .3, depthTest: false })); trailLine.frustumCulled = false; trailLine.visible = false; scene.add(trailLine);
     resize();
   }
@@ -320,11 +320,14 @@
     const s = new T.Sprite(new T.SpriteMaterial({ map: tex(512, 192, (g, w, h) => { let f = 104; g.font = `900 ${f}px Unbounded, sans-serif`; while (g.measureText(txt).width > w - 44 && f > 30) { f -= 6; g.font = `900 ${f}px Unbounded, sans-serif`; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 26; g.strokeStyle = '#2a1208'; g.strokeText(txt, w / 2, h / 2); g.fillStyle = col; g.fillText(txt, w / 2, h / 2); }), depthTest: false, transparent: true })); s.renderOrder = 9;
     s.position.set(x, y, 1.6); s.userData = { t: 0, w: view.w * .33 }; scene.add(s); words.push(s);
   }
-  const words = [];
+  const words = [], flyers = [];
+  function eject(x, y, dir, foe) { // начальник вилітає з фортеці
+    const p = person(foe ? 'foe' : 'me'); p.position.set(x, y, 1.2); p.scale.setScalar(1.5); scene.add(p); flyers.push({ p, vx: dir * 3.2, vy: 15, t: 0 });
+  }
   function beam(x0, y0, x1, y1) { const g = new T.BufferGeometry().setFromPoints([new T.Vector3(x0, y0, .5), new T.Vector3(x1, y1, 0)]); const l = new T.Line(g, new T.LineBasicMaterial({ color: '#7df3ff', transparent: true })); l.userData.t = 0; scene.add(l); beams.push(l); for (let i = 0; i < 10; i++) part({ x: x0 + (x1 - x0) * i / 10, y: y0 + (y1 - y0) * i / 10, z: .3, c: '#7df3ff', s: .1, life: .4, grow: .2 }); }
   const beams = [];
 
-  function setAim(pts) { aimDots.forEach((d, i) => { const p = pts && pts[i]; d.visible = !!p; if (p) { d.position.set(p.x, p.y, 0); d.scale.setScalar((1 - i * .035) * view.w / 26); } }); }
+  function setAim(pts) { aimDots.forEach((d, i) => { const p = pts && pts[i]; d.visible = !!p; if (p) { d.position.set(p.x, p.y, 0); d.scale.setScalar((1.35 - i * .03) * view.w / 26); } }); }
   function setTrail(pts) { trailLine.visible = !!(pts && pts.length > 1); if (!trailLine.visible) return; trailLine.geometry.dispose(); trailLine.geometry = new T.BufferGeometry().setFromPoints(pts.map((p) => new T.Vector3(p.x, p.y, 0))); trailLine.computeLineDistances(); }
   function setGrid(side, on) { grid.visible = on; if (on) grid.position.set((side ? 1 : -1) * 8.5, 0, DEPTH / 2 + .02); if (!on) ghost.visible = false; }
   function setGhost(side, c, r, ok) { ghost.visible = c >= 0; if (c >= 0) { ghost.position.set(cellX(side, c), r + .5, 0); ghost.material.color.set(ok ? '#7dff8a' : '#ff5a4e'); } }
@@ -339,7 +342,7 @@
     for (const g of isles) { const f = g.flag.geometry.attributes.position, d = g.flagSide ? 1 : -1; for (let i = 0; i < f.count; i++) { const u = (f.getX(i) * -d + .75) / 1.5; f.setZ(i, Math.sin(time * 6 - u * 5) * .16 * (d < 0 ? u : u)); } f.needsUpdate = true; }
     for (const m of live) {
       const u = m.userData, cell = u.cell; if (!cell) continue;
-      const s = Math.min(1, m.scale.x + dt * 6); m.scale.setScalar(s);
+      m.visible = !cell.away; const s = Math.min(1, m.scale.x + dt * 6); m.scale.setScalar(s);
       if (cell.vy > u.ty + .001) { cell.vv += 22 * dt; cell.vy = Math.max(u.ty, cell.vy - cell.vv * dt); if (cell.vy === u.ty && cell.vv > 2) { shake = Math.min(1, shake + .12); for (let i = 0; i < 4; i++) puff(u.x + (Math.random() - .5), u.ty - .45, 1.1, '#d9cdb4', .16, .6); cell.vv = 0; } } else { cell.vy = u.ty; cell.vv = 0; }
       m.position.set(u.x + (cell.shk ? (Math.random() - .5) * cell.shk : 0), cell.vy, u.z || 0); if (cell.shk) cell.shk = cell.shk < .01 ? 0 : cell.shk * .86;
       if (m.wheel) m.wheel.rotation.z = time;
@@ -349,8 +352,9 @@
     }
     for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; if (p.delay > 0) { p.delay -= dt; p.m.visible = false; continue; } p.m.visible = true; p.t += dt; const k = p.t / p.life; if (k >= 1) { scene.remove(p.m); pool.push(p.m); parts.splice(i, 1); continue; } p.vy -= p.g * dt; p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt; if (p.solid) { p.m.rotation.x += dt * 7; p.m.rotation.y += dt * 5; } const s = p.s + p.grow * p.t; p.m.scale.setScalar(p.solid ? s * Math.min(1, (1 - k) * 4) : s * (k > .6 ? 1 - (k - .6) * 1.6 : 1)); p.m.material.opacity = p.solid ? 1 : 1 - k * k; }
     for (let i = words.length - 1; i >= 0; i--) { const s = words[i], u = s.userData; u.t += dt; const e = Math.min(1, u.t * 6), z = u.w * (e < 1 ? e * 1.25 : 1 + Math.max(0, .25 - (u.t - .16) * 1.5)); s.scale.set(z, z * .375, 1); s.position.y += dt * .8; s.material.opacity = u.t > 1 ? Math.max(0, 1 - (u.t - 1) * 2.5) : 1; if (u.t > 1.45) { scene.remove(s); s.material.map.dispose(); s.material.dispose(); words.splice(i, 1); } }
+    for (let i = flyers.length - 1; i >= 0; i--) { const f = flyers[i]; f.t += dt; f.vy -= 11 * dt; f.p.position.x += f.vx * dt; f.p.position.y += f.vy * dt; f.p.position.z += dt * .8; f.p.rotation.z += dt * 7; f.p.rotation.y += dt * 3; if (Math.random() < .5) puff(f.p.position.x, f.p.position.y, .8, '#ffffff', .16, .5); if (f.p.position.y < SEA - .5 && f.vy < 0) { splash(f.p.position.x); scene.remove(f.p); flyers.splice(i, 1); } }
     for (let i = beams.length - 1; i >= 0; i--) { const b = beams[i]; b.userData.t += dt; b.material.opacity = 1 - b.userData.t * 3; if (b.userData.t > .33) { scene.remove(b); b.geometry.dispose(); beams.splice(i, 1); } }
     R.render(scene, cam);
   }
-  window.World = { COLS, ROWS, FRONT, DEPTH, SEA, cellX, init, setTeams, setHill, resize, focus, view, pick, toScreen, syncForts, aimBarrel, recoil, syncShots, boom, debris, splash, word, beam, puff, setAim, setTrail, setGrid, setGhost, render, get info() { return R.info.render; } };
+  window.World = { COLS, ROWS, FRONT, DEPTH, SEA, cellX, init, setTeams, setHill, resize, focus, view, pick, toScreen, syncForts, aimBarrel, recoil, syncShots, boom, debris, splash, word, beam, puff, eject, setAim, setTrail, setGrid, setGhost, render, get info() { return R.info.render; } };
 })();
