@@ -11,7 +11,7 @@
 <script src="../rating.js"></script>
 <script src="../net.js?3"></script>
 <script src="three.min.js"></script>
-<script src="world.js?6"></script>
+<script src="world.js?7"></script>
 <style>
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root{--ink:#3a2210;--wood:#8a5a2c;--wood-d:#5e3a18;--paper:#fff3d8;--paper-d:#ecd6a6;--gold:#ffcb2e;--gold-d:#b97f00;--red:#e2352b;--green:#4fae32;--green-d:#2f7a18;--muted:#8a6b48}
@@ -95,6 +95,7 @@ h2{font-size:23px;margin:0 0 10px;font-weight:900;color:#fff;-webkit-text-stroke
 .pl.rdy{border-color:var(--green)}.pl.rdy span::after{content:' ✔';color:var(--green-d)}
 .vs{text-align:center;font:900 34px/1.1 Unbounded,sans-serif;padding:2px 0 8px;color:var(--green-d)}.vs small{display:block;font:700 11px 'JetBrains Mono',monospace;color:var(--muted);margin-bottom:3px}
 #modes{display:flex;gap:7px;align-items:center;width:100%;max-width:420px;margin-bottom:12px;color:#fff;font-weight:800;font-size:11px}#modes button{flex:1;border:3px solid transparent;border-radius:12px;background:rgba(255,243,216,.75);padding:10px 4px;color:var(--ink);font:800 11.5px Unbounded,sans-serif}#modes button.on{background:var(--paper);border-color:var(--red)}
+#cards.four{grid-template-columns:repeat(4,1fr);gap:5px}.four .cd{padding:6px 2px 7px;min-height:112px}.four .cd svg{width:64px;height:56px}.four .cd i{font-size:28px}.four .cd b{font-size:10px}.four .cd small{font-size:8.5px}#cards.one{grid-template-columns:1fr}
 </style>
 </head>
 <body>
@@ -149,8 +150,11 @@ h2{font-size:23px;margin:0 0 10px;font-weight:900;color:#fff;-webkit-text-stroke
   <button class="go alt" id="callBtn">📨 Покликати колегу особисто</button>
   <div class="card"><ol>
     <li>Стріляєте по черзі, 2 залпи за раунд. Тягни пальцем: куди тягнеш, туди й полетить.</li>
-    <li>Вибив опору, і все зверху валиться. Збив гармату, і суперник стріляє лише з рогатки.</li>
-    <li>Після раунду обираєш премію, латаєш стіни, купуєш зброю.</li>
+    <li>Зброї сто видів, щораунду кожному випадає свій набір. Під кожною написано, проти чого вона.</li>
+    <li>Матеріали різні: мішки гасять вибух, бетон не горить, гума відбиває, сталь іржавіє.</li>
+    <li>Начальника можна сховати в бункер під землею. Але туди дістають кріт, торпеда й затоплення.</li>
+    <li>Вибив опору чи підкопав землю, і все зверху валиться. Без гармати лишається рогатка.</li>
+    <li>Після раунду обираєш премію, латаєш стіни й добудовуєш.</li>
     <li>На трьох стріляєте по черзі, кожен сам за себе: ціль обираєш, торкнувшись імені вгорі.</li>
   </ol></div>
   <div id="topStart" style="width:100%;max-width:420px"></div>
@@ -164,6 +168,7 @@ h2{font-size:23px;margin:0 0 10px;font-weight:900;color:#fff;-webkit-text-stroke
 </div>
 <div id="link" hidden></div>
 <div class="toast" id="toast"><div id="toastT"></div><div class="btns" id="toastB"></div></div>
-<script src="game.js?8"></script>
+<script src="arms.js?1"></script>
+<script src="game.js?9"></script>
 </body>
 </html>
