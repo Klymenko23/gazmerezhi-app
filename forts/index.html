@@ -11,7 +11,7 @@
 <script src="../rating.js"></script>
 <script src="../net.js?3"></script>
 <script src="three.min.js"></script>
-<script src="world.js?3"></script>
+<script src="world.js?5"></script>
 <style>
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root{--ink:#3a2210;--wood:#8a5a2c;--wood-d:#5e3a18;--paper:#fff3d8;--paper-d:#ecd6a6;--gold:#ffcb2e;--gold-d:#b97f00;--red:#e2352b;--green:#4fae32;--green-d:#2f7a18;--muted:#8a6b48}
@@ -90,6 +90,7 @@ h2{font-size:23px;margin:0 0 10px;font-weight:900;color:#fff;-webkit-text-stroke
 #finger{position:absolute;left:24%;top:62%;font-size:44px;z-index:3;pointer-events:none;animation:fg 1.7s ease-in-out infinite}@keyframes fg{0%{transform:translate(0,0);opacity:0}15%{opacity:1}75%{transform:translate(90px,-150px);opacity:1}100%{transform:translate(90px,-150px);opacity:0}}
 .goal{color:#fff;font-weight:800;font-size:14px;line-height:1.4;max-width:330px;margin-bottom:12px;text-shadow:0 2px 0 rgba(20,40,60,.6)}
 .how{display:flex;gap:8px;width:100%;max-width:420px;margin-bottom:14px}.how div{flex:1;background:rgba(255,243,216,.94);border-radius:13px;padding:8px 4px;font-size:10px;font-weight:800;line-height:1.3}.how i{display:block;font-style:normal;font-size:27px;line-height:1.2}
+#shots{color:#ffcb2e;letter-spacing:2px;font-size:10px}
 </style>
 </head>
 <body>
@@ -100,7 +101,7 @@ h2{font-size:23px;margin:0 0 10px;font-weight:900;color:#fff;-webkit-text-stroke
     <div id="hudAll" hidden>
       <div class="hud">
         <div class="pl" id="p0"><span id="n0"></span><div class="bar"><i id="h0"></i></div></div>
-<div class="mid"><b id="timer"></b><div id="round"></div><div id="wind"></div></div>
+<div class="mid"><b id="timer"></b><div id="round"></div><div id="shots"></div><div id="wind"></div></div>
         <div class="pl r" id="p1"><span id="n1"></span><div class="bar"><i id="h1"></i></div></div>
         <div class="pl c" id="p2" hidden><span id="n2"></span><div class="bar"><i id="h2"></i></div></div>
       </div>
@@ -141,7 +142,7 @@ h2{font-size:23px;margin:0 0 10px;font-weight:900;color:#fff;-webkit-text-stroke
   <button class="go alt" id="callBtn">📨 Покликати колегу особисто</button>
   <div class="card"><ol>
     <li>Стріляєте по черзі, по 2 постріли за раунд. Тягни пальцем: куди тягнеш, туди й полетить.</li>
-    <li>Вибив опору, і все зверху валиться.</li>
+    <li>Вибив опору, і все зверху валиться. Збив гармату, і суперник стріляє лише з рогатки.</li>
     <li>Після раунду обираєш премію, латаєш стіни, купуєш зброю.</li>
     <li>На трьох кожен сам за себе: ціль обираєш, торкнувшись імені вгорі.</li>
   </ol></div>
@@ -156,6 +157,6 @@ h2{font-size:23px;margin:0 0 10px;font-weight:900;color:#fff;-webkit-text-stroke
 </div>
 <div id="link" hidden></div>
 <div class="toast" id="toast"><div id="toastT"></div><div class="btns" id="toastB"></div></div>
-<script src="game.js?5"></script>
+<script src="game.js?7"></script>
 </body>
 </html>

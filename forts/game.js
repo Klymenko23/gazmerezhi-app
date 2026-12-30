@@ -32,32 +32,32 @@ const BLOCKS = [
   { id: 'brick', name: 'Цегла', cost: 9, hp: 65, d: 'Надійна стіна за нормальні гроші' },
   { id: 'steel', name: 'Сталь', cost: 20, hp: 140, d: 'Найміцніша, свердло її все одно візьме' },
   { id: 'pipe', name: 'Газ', cost: 12, hp: 28, d: '+7 грн щораунду, але вибухає, якщо влучити' },
-  { id: 'gun', name: 'Гармата', cost: 30, hp: 60, d: 'Без неї стріляєш із рогатки. Що вище, то краще' },
-  { id: 'dome', name: 'Тарілка', cost: 35, hp: 34, d: 'Раз на раунд збиває снаряд, що підлетів близько' },
+  { id: 'gun', name: 'Гармата', cost: 30, hp: 95, d: 'Стріляють усі разом, до 4 гармат залпом. Без жодної лише рогатка' },
+  { id: 'dome', name: 'Тарілка', cost: 40, hp: 45, d: 'Купол збиває перший снаряд у кожному раунді. Світиться, отже працює' },
 ];
 const TYPES = ['wood', 'brick', 'steel', 'pipe', 'gun', 'dome', 'boss'];
 const BL = Object.fromEntries(BLOCKS.map((b) => [b.id, b])); BL.boss = { id: 'boss', name: 'Начальник', cost: 0, hp: 100 };
 const WEAPONS = [
-  { id: 'ball', e: '🧨', name: 'Балон', cost: 0, k: 'ball', r: 1.35, dmg: 58, d: 'Звичайний постріл, завжди безкоштовно' },
-  { id: 'triple', e: '🎯', name: 'Трійка', cost: 14, k: 'small', r: 1.05, dmg: 40, d: 'Три балони віялом' },
-  { id: 'fire', e: '🔥', name: 'Пальник', cost: 14, k: 'fire', r: 2.2, dmg: 28, mul: { wood: 3, pipe: 3, steel: .3, boss: 1.1 }, d: 'Палить дошки й підриває газ' },
-  { id: 'clips', e: '📎', name: 'Скріпки', cost: 16, k: 'clip', r: .8, dmg: 17, d: 'Коробка на 12 скріпок сиплеться зверху' },
-  { id: 'big', e: '🛢️', name: 'Великий', cost: 20, k: 'big', r: 2.1, dmg: 82, d: 'Великий балон, великий бабах' },
-  { id: 'drill', e: '🌀', name: 'Свердло', cost: 22, k: 'drill', r: 1, dmg: 40, d: 'Прошиває 3 блоки підряд, навіть сталь' },
-  { id: 'chair', e: '🪑', name: 'Крісло', cost: 22, k: 'chair', r: 1.6, dmg: 88, d: 'Котиться по землі й б\'є під фундамент' },
-  { id: 'seal', e: '🔒', name: 'Пломба', cost: 22, k: 'seal', r: 1.1, dmg: 35, d: 'Суперник наступного разу стріляє лише балоном' },
-  { id: 'stamp', e: '🔏', name: 'Печатка', cost: 26, k: 'stamp', r: 1.25, dmg: 105, d: 'У верхній точці падає прямовисно вниз. ПОГОДЖЕНО!' },
-  { id: 'plane', e: '✈️', name: 'Літачок', cost: 30, k: 'plane', r: 1.3, dmg: 62, d: 'Сам планерує до начальника' },
+  { id: 'ball', e: '🧨', name: 'Балон', cost: 0, k: 'ball', r: 1.35, dmg: 68, d: 'Звичайний постріл, завжди безкоштовно' },
+  { id: 'triple', e: '🎯', name: 'Трійка', cost: 14, k: 'small', r: 1.1, dmg: 52, d: 'Три балони віялом' },
+  { id: 'fire', e: '🔥', name: 'Пальник', cost: 16, k: 'fire', r: 2.2, dmg: 46, mul: { wood: 2, pipe: 2, steel: .3, boss: 1.1 }, d: 'Підпалює: вогонь їсть стіни ще 3 постріли й перекидається' },
+  { id: 'clips', e: '📎', name: 'Скріпки', cost: 16, k: 'clip', r: .85, dmg: 16, d: 'Коробка на 12 скріпок сиплеться зверху' },
+  { id: 'big', e: '🛢️', name: 'Великий', cost: 20, k: 'big', r: 2.2, dmg: 105, d: 'Великий балон, великий бабах' },
+  { id: 'drill', e: '🌀', name: 'Свердло', cost: 22, k: 'drill', r: 1.2, dmg: 62, d: 'Прошиває 3 блоки підряд, навіть сталь' },
+  { id: 'chair', e: '🪑', name: 'Крісло', cost: 22, k: 'chair', r: 1.8, dmg: 120, d: 'Котиться по землі й б\'є під фундамент' },
+  { id: 'seal', e: '🔒', name: 'Пломба', cost: 18, k: 'seal', r: 1.4, dmg: 78, d: 'Суперник наступного разу стріляє лише балоном' },
+  { id: 'stamp', e: '🔏', name: 'Печатка', cost: 24, k: 'stamp', r: 1.5, dmg: 140, d: 'У верхній точці падає прямовисно вниз. ПОГОДЖЕНО!' },
+  { id: 'plane', e: '✈️', name: 'Літачок', cost: 30, k: 'plane', r: 1.4, dmg: 78, d: 'Сам планерує до начальника' },
 ];
+const SIDE = { id: 'side', k: 'small', r: 1.15, dmg: 48 }; // додаткові гармати залпу
 const WP = Object.fromEntries(WEAPONS.map((w) => [w.id, w]));
 const KEYS = { W: 'wood', B: 'brick', S: 'steel', P: 'pipe', G: 'gun', D: 'dome', O: 'boss' };
 const PLANS = [
-  ['...G...', '...B...', '..BBB..', '..B.B..', '.BBOBS.', 'WBBBBSW'],
-  ['...G...', '..BBB..', 'WB.O.BW', 'WBBBBSW', 'WPBPBSS'],
-  ['...G...', '..BBD..', '.PB.BS.', '.PBOBS.', 'WBPBBSW'],
-  ['..G....', '.BBBD..', '.B..BS.', '.BOBBS.', 'WBPBBSW'],
-  ['..GD...', '.BBBBB.', '.SO.BS.', 'PBBBBSW'],
-  ['.G..D..', '.BB.BB.', '.BBBBS.', 'WBOPBSW', 'WBBBBSS'],
+  ['...G...', '...B...', '..BBB..', '..BBB..', '.BOBBS.', '.BBBBSW'],
+  ['...G...', '..BBB..', '.BBBBS.', '.BBOBS.', 'WBBBBSW'],
+  ['...G...', '..BBB..', '.PBBBS.', '.PBOBS.', 'WBPBBSW'],
+  ['..G....', '.BBBB..', '.BBBBS.', '.BOBBS.', 'WBPBBSW'],
+  ['..G....', '.BBBBB.', '.SOBBS.', 'PBBBBSW'],
 ];
 const FORTS = [
   { n: 'Вежа', d: 'Гармата високо. Лишаються гроші на зброю' },
@@ -70,6 +70,8 @@ const BONUS = [
   { id: 'fix', e: '🔧', n: 'Капремонт', d: 'Усі стіни як нові', ok: (pl) => pl.fort.some((q) => q && q.t !== 'boss' && q.hp < q.max), go: (pl) => pl.fort.forEach((q) => { if (q && q.t !== 'boss') q.hp = q.max; }) },
   { id: 'heal', e: '☕', n: 'Кава шефу', d: 'Начальник +40 здоров\'я', ok: (pl) => hpOf(pl) < 80, go: (pl) => { const z = bossOf(pl).cell; z.hp = Math.min(100, z.hp + 40); } },
   { id: 'steel', e: '🛡️', n: 'Бронекабінет', d: 'Сталь навколо начальника', go: (pl) => { const b = bossOf(pl); for (const [c, r] of [[b.c, b.r - 1], [b.c + 1, b.r], [b.c - 1, b.r], [b.c, b.r + 1], [b.c + 1, b.r + 1], [b.c - 1, b.r + 1]]) { if (c < 0 || c >= COLS || r < 0 || r >= ROWS) continue; const i = I(c, r), q = pl.fort[i]; if (q && !['wood', 'brick', 'steel'].includes(q.t)) continue; const f = pl.fort.slice(); f[i] = { t: 'steel' }; if (supported(f)(i)) pl.fort[i] = mkCell('steel'); } } },
+  { id: 'dome', e: '📡', n: 'Тарілка', d: 'Купол збиває перший снаряд раунду', ok: (pl) => !pl.fort.some((q) => q && q.t === 'dome'), go: (pl) => { for (const c of [4, 5, 3, 2, 1, 6]) for (let r = 1; r < ROWS; r++) if (!pl.fort[I(c, r)]) { if (pl.fort[I(c, r - 1)] && pl.fort[I(c, r - 1)].t !== 'gun') { pl.fort[I(c, r)] = mkCell('dome'); return; } break; } } },
+  { id: 'gun', e: '💥', n: 'Ще гармата', d: 'Залп стане потужнішим', ok: (pl) => pl.fort.filter((q) => q && q.t === 'gun').length < 3, go: (pl) => { for (const c of [2, 4, 1, 3, 5, 0, 6]) for (let r = 1; r < ROWS; r++) if (!pl.fort[I(c, r)]) { if (pl.fort[I(c, r - 1)] && !['gun', 'dome'].includes(pl.fort[I(c, r - 1)].t)) { pl.fort[I(c, r)] = mkCell('gun'); return; } break; } } },
   { id: 'scope', e: '🔭', n: 'Далекомір', d: 'Цей раунд видно всю дугу', human: 1, go: (pl) => { pl.scope = 1; } },
   ...['stamp', 'plane', 'big', 'drill', 'fire', 'clips'].map((w) => ({ id: 'w' + w, w, get e() { return WP[w].e; }, get n() { return WP[w].name + (w === 'stamp' || w === 'plane' ? '' : ' ×2'); }, d: 'Задарма, з доставкою', go: (pl) => { pl.free[w] = (pl.free[w] || 0) + (w === 'stamp' || w === 'plane' ? 1 : 2); } })),
 ];
@@ -91,6 +93,7 @@ const target = (pl) => { const o = Gm.P.filter((q) => q !== pl && !q.out); retur
 const bossOf = (pl) => { const i = pl.fort.findIndex((q) => q && q.t === 'boss'); return i < 0 ? null : { i, c: Math.floor(i / ROWS), r: i % ROWS, cell: pl.fort[i], x: cellX(pl.side, Math.floor(i / ROWS)), y: i % ROWS + .5 }; };
 const gunOf = (pl) => { let b = null; pl.fort.forEach((q, i) => { if (q && q.t === 'gun' && (!b || i % ROWS > b.r)) b = { i, r: i % ROWS, c: Math.floor(i / ROWS), cell: q }; }); return b; };
 const muzzle = (pl) => { const g = gunOf(pl), b = bossOf(pl) || { c: 3, r: 0 }; return g ? { x: cellX(pl.side, g.c), y: g.r + .6, gun: g } : { x: cellX(pl.side, b.c), y: b.r + .9 }; };
+const locked = (pl) => pl.sealed || !gunOf(pl); // без гармати або з пломбою лише звичайний балон
 const costOf = (pl, w) => pl.free[w.id] > 0 ? 0 : w.cost;
 const maxP = (pl) => gunOf(pl) ? 100 : 86;
 const hill = (x) => Gm.hh * Math.exp(-((x / 1.55) ** 2)) - 1.9;
@@ -130,10 +133,11 @@ function hurtCell(pl, i, dmg, quiet) {
   const q = pl.fort[i]; if (!q || dmg < 1) return; dmg = Math.round(dmg);
   q.hp -= dmg; q.shk = .22; const c = Math.floor(i / ROWS), r = i % ROWS, x = cellX(pl.side, c), y = r + .5;
   if (Gm.shooter !== undefined && pl.i !== Gm.shooter) Gm.dealt += Math.min(dmg, dmg + Math.min(0, q.hp));
-  if (q.t === 'boss') { if (!quiet || dmg > 5) World.word(x, y + 1.4, '−' + dmg, '#ff5a4e'); haptic('heavy'); if (q.hp < 0) q.hp = 0; return; }
+  if (q.t === 'boss') { if (!quiet || dmg > 5) World.word(x + (x > 0 ? 2 : -2), y + 1.6, '♥ −' + dmg, '#ff5a4e'); haptic('heavy'); if (q.hp < 0) q.hp = 0; return; }
   if (q.hp <= 0) {
+    if (q.t === 'gun' && !pl.fort.some((z, k) => k !== i && z && z.t === 'gun')) { World.word(x, y + 1.6, 'ГАРМАТУ ЗБИТО!', '#7df3ff'); Gm.gunner = pl; }
     pl.fort[i] = null; Gm.broke++; World.debris(x, y, q.t, 8); SFX.crash();
-    if (q.t === 'pipe') Gm.queue.push({ x, y, r: 1.75, dmg: 48, t: 9, gas: 1 });
+    if (q.t === 'pipe') Gm.queue.push({ x, y, r: 1.8, dmg: 60, t: 9, gas: 1 });
   } else World.debris(x, y, q.t, 2);
 }
 // вибух: блоки по дорозі гасять силу, тому товсті стіни справді рятують
@@ -143,9 +147,10 @@ function explode(x, y, w) {
     if (!q) return; const cx = cellX(pl.side, Math.floor(i / ROWS)), cy = i % ROWS + .5, d = Math.max(0, Math.hypot(cx - x, cy - y) - .15); if (d > R) return;
     let cover = 0; const n = Math.ceil(d / .25), seen = new Set([i]);
     for (let k = 0; k < n; k++) { const j = at(pl, x + (cx - x) * k / n, y + (cy - y) * k / n); if (j >= 0 && !seen.has(j)) { seen.add(j); const o = pl.fort[j]; if (o && o.t !== 'boss') cover++; } }
-    hits.push([pl, i, press() * w.dmg * (1 - .55 * d / R) * Math.pow(.45, cover) * ((w.mul && w.mul[q.t]) || 1)]);
+    hits.push([pl, i, press() * w.dmg * (1 - .55 * d / R) * Math.pow(.55, cover) * ((w.mul && w.mul[q.t]) || 1) * (q.t === 'boss' ? 1.2 : 1), w.id === 'fire' && cover < 2 && ['wood', 'brick', 'pipe'].includes(q.t)]);
   });
-  for (const [pl, i, d] of hits) hurtCell(pl, i, d);
+  for (const [pl, i, d, f] of hits) { if (f) pl.fort[i].burn = 3; hurtCell(pl, i, d); }
+  const sum = Math.round(hits.reduce((z, h) => z + h[2], 0)); if (sum > 4 && (w.r > 1 || Math.random() < .35)) { Gm.wy = (Gm.wy || 0) + 1; World.word(x - (x > 0 ? 1.6 : -1.6), y + .6 + (Gm.wy % 3) * 1.5, '−' + sum, sum > 200 ? '#ffcb2e' : '#ffffff', sum > 200 ? .8 : .6); }
   World.boom(x, y, w.r); SFX.boom(w.r); haptic('medium');
 }
 function at(pl, x, y) { // яка клітинка фортеці в точці
@@ -154,10 +159,19 @@ function at(pl, x, y) { // яка клітинка фортеці в точці
 }
 
 // один крок снаряда; повертає подію або null
+function domeStop(p) { // купол чужої тарілки
+  const en = Gm.D[1 - p.o];
+  for (let i = 0; i < en.fort.length; i++) {
+    const q = en.fort[i]; if (!q || q.t !== 'dome' || q.used) continue; const x = cellX(en.side, Math.floor(i / ROWS)), y = i % ROWS + .8;
+    if (Math.hypot(x - p.x, y - p.y) > 3.05) continue;
+    q.used = 1; q.zap = 1; World.beam(x, y, p.x, p.y); World.boom(p.x, p.y, .7); World.word(p.x, p.y + 1, 'ЗБИТО! КУПОЛ СІВ', '#7df3ff'); tone(1800, 500, .25, 'sawtooth', .06); return true;
+  }
+  return false;
+}
 function stepShot(p, wind, sim) {
-  p.t++;
+  p.t++; if (!sim && domeStop(p)) return { gone: 1 };
   const en = Gm.D[1 - p.o], dir = p.o ? -1 : 1;
-  if (p.roll) { p.x += p.vx; p.vx += .0009 * dir; p.y = .45; const j = at(en, p.x + dir * .45, .5); if (j >= 0 && en.fort[j]) return { hit: 1 }; if (Math.abs(p.x) > 12.6 || Math.abs(p.x) < 4.2) return { sea: 1 }; return null; }
+  if (p.roll) { p.x += p.vx; p.vx += .0009 * dir; p.y = .45; const j = at(en, p.x + dir * .45, .5); if (j >= 0 && en.fort[j]) return { hit: 1 }; if (Math.abs(p.x) > World.CX + 4.2 || Math.abs(p.x) < World.CX - 4.3) return { sea: 1 }; return null; }
   if (p.k === 'plane' && p.vy < 0 && p.boss) { const s = .17, dx = p.boss.x - p.x, dy = p.boss.y - p.y, d = Math.hypot(dx, dy) || 1; p.vx += (dx / d * s - p.vx) * .045; p.vy += (dy / d * s - p.vy) * .045 - .0002; }
   else { p.vy -= G * (p.drop ? 3 : 1); if (!p.drop) p.vx += wind * WINDK; }
   if (p.k === 'stamp' && !p.drop && p.vy < 0) { p.drop = 1; p.vx = 0; if (!sim) { World.word(p.x, p.y + 1, 'ПОГОДЖЕНО', '#ffcb2e'); tone(700, 200, .4, 'triangle', .08); } }
@@ -173,43 +187,49 @@ function stepShot(p, wind, sim) {
     if (p.k === 'drill' && sim) continue;
     return { hit: 1 };
   }
-  if (p.y < .15 && Math.abs(p.x) > 4.2 && Math.abs(p.x) < 12.9) {
+  if (p.y < .15 && Math.abs(p.x) > World.CX - 4.3 && Math.abs(p.x) < World.CX + 4.4) {
     if (p.k === 'chair' && Math.sign(p.x) === dir) { p.roll = 1; p.vx = dir * Math.max(.05, Math.abs(p.vx) * .6); p.y = .45; return null; }
     return { hit: 1 };
-  }
-  if (!sim && !p.nodome) for (let i = 0; i < en.fort.length; i++) { // тарілка збиває
-    const q = en.fort[i]; if (!q || q.t !== 'dome' || q.used) continue; const x = cellX(en.side, Math.floor(i / ROWS)), y = i % ROWS + .9;
-    if (Math.hypot(x - p.x, y - p.y) < 2.9 && p.vx * dir >= 0) { q.used = 1; World.beam(x, y, p.x, p.y); World.boom(p.x, p.y, .7); World.word(p.x, p.y + 1, 'ЗБИТО!', '#7df3ff'); tone(1800, 500, .25, 'sawtooth', .06); return { gone: 1 }; }
   }
   return null;
 }
 function launch(o, a, p, wid) { // стартові снаряди
   const w = WP[wid], pl = Gm.D[o], m = muzzle(pl), v = p / 100 * VMAX * (wid === 'stamp' ? 1.36 : 1), ang = a * Math.PI / 180, boss = bossOf(Gm.D[1 - o]);
-  const one = (da, k) => { const c = Math.cos(ang + da), s = Math.sin(ang + da); return { x: m.x + c * .9, y: m.y + s * .9, vx: c * v, vy: s * v, k: k || w.k, w, o, t: 0, n: 3, boss: boss && { x: boss.x, y: boss.y } }; };
-  if (wid === 'triple') return [-.055, 0, .055].map((d) => one(d));
-  if (wid === 'clips') return [one(0, 'box')];
-  return [one(0)];
+  const v0 = p / 100 * VMAX, one = (da, k) => { const c = Math.cos(ang + da), s = Math.sin(ang + da); return { x: m.x + c * .9, y: m.y + s * .9, vx: c * v, vy: s * v, k: k || w.k, w, o, t: 0, n: 3, boss: boss && { x: boss.x, y: boss.y } }; };
+  const guns = pl.fort.map((q, i) => q && q.t === 'gun' ? { c: Math.floor(i / ROWS), r: i % ROWS } : null).filter((g) => g && m.gun && !(g.c === m.gun.c && g.r === m.gun.r)).slice(0, 3);
+  const more = guns.map((g) => { const c = Math.cos(ang), z = Math.sin(ang); return { x: cellX(o, g.c) + c * .9, y: g.r + .6 + z * .9, vx: c * v0, vy: z * v0, k: 'small', w: SIDE, o, t: 0, n: 0 }; });
+  if (wid === 'triple') return [0, -.055, .055].map((d) => one(d)).concat(more);
+  if (wid === 'clips') return [one(0, 'box')].concat(more);
+  return [one(0)].concat(more);
 }
 function doFire(a, p, wid) {
-  const pl = Gm.P[Gm.shooter], w = WP[wid]; pl.a = a; pl.p = p; if (pl.free[wid] > 0) pl.free[wid]--; else pl.gold -= w.cost; pl.sealed = 0; Gm.broke = 0; Gm.hp0 = Gm.P.map(hpOf); Gm.phase = 'fly'; Gm.dealt = 0; Gm.trail = []; Gm.settle = 0;
+  const pl = Gm.P[Gm.shooter], w = WP[wid]; pl.a = a; pl.p = p; if (pl.free[wid] > 0) pl.free[wid]--; else pl.gold -= w.cost; pl.sealed = 0; Gm.broke = 0; Gm.gunner = null; Gm.hp0 = Gm.P.map(hpOf); Gm.phase = 'fly'; Gm.dealt = 0; Gm.trail = []; Gm.settle = 0;
   Gm.projs = launch(pl.side, a, p, wid); Gm.srng = mulberry(Gm.seed + Gm.step * 31 + 7); Gm.wid = wid;
-  const g = gunOf(pl); if (g) World.recoil(g.cell); World.boom(Gm.projs[0].x, Gm.projs[0].y, .45); SFX.shot(); haptic('medium'); World.setAim(null); World.setTrail(null); ui();
+  pl.fort.forEach((q) => { if (q && q.t === 'gun') World.recoil(q); }); Gm.projs.forEach((q) => World.boom(q.x, q.y, .4)); SFX.shot(); haptic('medium'); World.setAim(null); World.setTrail(null); ui();
 }
 function flyStep() {
   const out = [];
   for (const p of Gm.projs) {
     const ev = stepShot(p, Gm.wind);
     if (!ev) { out.push(p); continue; }
-    if (ev.split) { for (let k = 0; k < 12; k++) out.push({ ...p, k: 'clip', vx: p.vx + (Gm.srng() - .5) * .075, vy: p.vy + (Gm.srng() - .5) * .07, nodome: k > 0, t: 0 }); tone(1900, 1200, .15, 'square', .03); continue; }
-    if (ev.bore !== undefined) { hurtCell(ev.pl, ev.bore, 64 * press()); World.boom(p.x, p.y, .5); noise(.15, .2, 2500); if (p.n > 0) out.push(p); else explode(p.x, p.y, p.w); continue; }
+    if (ev.split) { for (let k = 0; k < 12; k++) out.push({ ...p, k: 'clip', vx: p.vx + (Gm.srng() - .5) * .075, vy: p.vy + (Gm.srng() - .5) * .07, t: 0 }); tone(1900, 1200, .15, 'square', .03); continue; }
+    if (ev.bore !== undefined) { hurtCell(ev.pl, ev.bore, 76 * press()); World.boom(p.x, p.y, .5); noise(.15, .2, 2500); if (p.n > 0) out.push(p); else explode(p.x, p.y, p.w); continue; }
     if (ev.sea) { World.splash(p.x); noise(.3, .2, 1200); if (Gm.projs.length === 1) say(rnd(['Буль. Премія пішла на дно', 'Риба вдячна', 'У море, як план на рік'])); continue; }
     if (ev.gone) continue;
     explode(p.x, p.y, p.w);
-    if (p.k === 'seal' && Math.sign(p.x) === (p.o ? -1 : 1) && Math.abs(p.x) > 4.5) { Gm.D[1 - p.o].sealed = 1; World.word(p.x, p.y + 1.6, 'ОПЛОМБОВАНО', '#ff8a7a'); }
-    else if (p.w.r > 1.2) World.word(p.x, p.y + 1.5, rnd(['БАБАХ!', 'ГУП!', 'ТРАХ!', 'БУМ!']), '#ffcb2e');
+    if (p.k === 'seal' && Math.sign(p.x) === (p.o ? -1 : 1) && Math.abs(p.x) > 3) { Gm.D[1 - p.o].sealed = 1; World.word(p.x, p.y + 1.6, 'ОПЛОМБОВАНО', '#ff8a7a'); }
   }
   Gm.projs = out;
   const q0 = out[0]; if (q0 && q0.t % 3 === 0) Gm.trail.push({ x: q0.x, y: q0.y });
+}
+// після кожного пострілу: пожежа їсть стіни, а в останніх раундах витікає газ
+function aftermath() {
+  for (const pl of Gm.D) {
+    if (pl.out) continue; const f = pl.fort, hot = f.map((q, i) => q && q.burn > 0 ? i : -1).filter((i) => i >= 0);
+    for (const i of hot) { const q = f[i], c = Math.floor(i / ROWS), r = i % ROWS; q.burn--; for (const [a, b] of [[c, r + 1], [c + 1, r], [c - 1, r]]) { const z = a >= 0 && a < COLS && b < ROWS && f[I(a, b)]; if (z && z.t === 'wood' && !z.burn) { z.burn = 2; break; } if (z && z.t === 'boss') hurtCell(pl, I(a, b), 5); } hurtCell(pl, i, q.t === 'wood' ? 16 : 12); }
+    if (hot.length) noise(.4, .12, 3000);
+    const b = bossOf(pl); if (roundN() >= 5 && b && b.cell.hp > 1) { b.cell.hp = Math.max(1, b.cell.hp - 7); World.puff(b.x, b.y, 1, '#b7e86a', .5, 1.2); }
+  }
 }
 function runQueue() { // ланцюжок газових вибухів
   for (const q of Gm.queue.slice()) if (--q.t <= 0) { Gm.queue.splice(Gm.queue.indexOf(q), 1); explode(q.x, q.y, { r: q.r, dmg: q.dmg, mul: { boss: .8 } }); World.word(q.x, q.y + 1.2, 'ГАЗ!', '#ff9a1f'); }
@@ -254,7 +274,7 @@ const TUT = {
   1: 'Це твоя фортеця, всередині сидить твій начальник 👷. Обери, яка до душі, і тисни «До бою!»',
   2: 'Твоя ціль: начальник суперника 🎯. Потягни пальцем від своєї гармати вгору й уперед',
   3: 'Крапки показують, куди полетить. Підведи їх до 🎯 і тисни «ВОГОНЬ!»',
-  4: 'Стіни ламаються й валяться. Ламай їх, поки не дістанеш начальника!',
+  4: 'Три цілі: 👷 начальник це перемога, гармата лишить суперника без зброї, жовті труби вибухнуть',
   5: 'Після раунду дають премію. Обери одну з трьох',
   6: 'Можна ще залатати стіни й докупити блоків. Далі сам, успіху!',
 };
@@ -268,10 +288,10 @@ function nextStep() {
   if (kStep() === 0) {
     if (roundN() >= ROUNDS) return gameOver();
     Gm.phase = 'build'; Gm.timer = roundN() ? BUILD : BUILD1; Gm.sent = false; Gm.picked = !roundN(); Gm.bonus = roundN() ? rollBonus(me().out ? Gm.P[0] : me()) : []; tool = 'brick'; me().scope = 0; tutOff();
-    for (const pl of Gm.P) { if (pl.out) continue; if (roundN()) pl.gold += INCOME + 7 * pl.fort.filter((q) => q && q.t === 'pipe').length; pl.fort.forEach((q) => { if (q) { q.used = 0; q.fresh = 0; } }); }
+    for (const pl of Gm.P) { if (pl.out) continue; if (roundN()) pl.gold += INCOME + 7 * pl.fort.filter((q) => q && q.t === 'pipe').length; pl.fort.forEach((q) => { if (q) { q.used = 0; q.fresh = 0; q.burn = 0; } }); }
     if (tri()) { const o = Gm.P.filter((q) => q !== me()); setDuo(me(), o[0].out ? o[1] : o[0]); }
     World.setTrail(null); World.setAim(null); World.setGrid(me().side, !me().out); spyOff(); camFort(me().side);
-    say(me().out ? 'Дивись, хто кого' : roundN() > 1 ? `Тиск росте! Шкода ×${press().toFixed(1)}` : roundN() ? rnd(['Лагодь, поки не бахнуло!', 'Перекур скінчився, латаємо!', 'Гроші прийшли. Витрать із розумом']) : 'Обери свою фортецю!');
+    say(me().out ? 'Дивись, хто кого' : roundN() === 5 ? 'Витік газу! Начальники слабшають' : roundN() > 1 ? `Тиск росте! Шкода ×${press().toFixed(1)}` : roundN() ? rnd(['Лагодь, поки не бахнуло!', 'Перекур скінчився, латаємо!', 'Гроші прийшли. Витрать із розумом']) : 'Обери свою фортецю!');
     if (roundN()) SFX.coin(); else setTimeout(() => talk(me(), 'start'), 700);
     if (me().out) Gm.picked = true;
     setTimeout(() => { if (Gm && Gm.phase === 'build') tut(roundN() ? 5 : 1); }, 500);
@@ -280,7 +300,7 @@ function nextStep() {
   } else {
     Gm.phase = 'aim'; Gm.timer = AIM; Gm.shooter = shooterI(); Gm.wind = windOf(Gm.step); const s = Gm.P[Gm.shooter];
     if (tri()) { if (s.bot && mine(s)) s.tg = rnd(alive().filter((q) => q !== s)).i; setDuo(s, target(s)); wipe(); }
-    if (s.sealed || costOf(s, WP[s.w]) > s.gold) s.w = 'ball'; s.p = Math.min(s.p, maxP(s));
+    if (locked(s) || costOf(s, WP[s.w]) > s.gold) s.w = 'ball'; s.p = Math.min(s.p, maxP(s));
     World.setGrid(0, false); spyOff(); camWide();
     say(Gm.shooter === Gm.me ? (s.sealed ? 'Зброю опломбовано: тільки балон' : tri() && alive().length > 2 ? 'Твій постріл! Обери ціль угорі' : 'Твій постріл!') : tri() ? `${s.name} цілиться в ${target(s) === me() ? 'тебе' : target(s).name}` : `Стріляє ${s.name}`);
     if (Gm.shooter === Gm.me) setTimeout(() => { if (canAct()) tut(Gm.tut < 3 ? 2 : 4); }, 1500); else tutOff();
@@ -300,14 +320,15 @@ function submitFort() {
   post('fort', { f: enc(pl), g: pl.gold, fr: pl.free }, Gm.me); ui();
 }
 function reveal() { Gm.phase = 'reveal'; Gm.rev = 0; tri() ? camWide() : camFort(1 - Gm.me); say(tri() ? 'Усі готові. До бою!' : roundN() ? 'Суперник підлатався' : `Фортеця: ${foe().name}`); ui(); }
-const enc = (pl) => pl.fort.map((q) => q ? [TYPES.indexOf(q.t), q.hp, q.used] : 0);
-function dec(pl, f) { f.forEach((v, i) => { const q = pl.fort[i]; if (!v) { pl.fort[i] = null; return; } const t = TYPES[v[0]]; if (!q || q.t !== t) pl.fort[i] = mkCell(t, pl.i !== Gm.me); pl.fort[i].hp = v[1]; pl.fort[i].used = v[2]; }); }
+const enc = (pl) => pl.fort.map((q) => q ? [TYPES.indexOf(q.t), q.hp, q.used, q.burn || 0] : 0);
+function dec(pl, f) { f.forEach((v, i) => { const q = pl.fort[i]; if (!v) { pl.fort[i] = null; return; } const t = TYPES[v[0]]; if (!q || q.t !== t) pl.fort[i] = mkCell(t, pl.i !== Gm.me); pl.fort[i].hp = v[1]; pl.fort[i].used = v[2]; pl.fort[i].burn = v[3]; }); }
 function finishShot() { // стрілець задає підсумок, другий його підтверджує
   const s = Gm.P[Gm.shooter], gain = Math.round(Gm.dealt / 14); s.gold += gain; Gm.stat[Gm.shooter] += Gm.dealt;
   if (Gm.shooter === Gm.me) last[Gm.mid + Gm.D[1].i] = last[Gm.mid + Gm.D[0].i] = Gm.trail;
   const en = Gm.D[1 - s.side], lost = Gm.hp0[en.i] - hpOf(en);
   if (hpOf(en) > 0) { if (lost > 0) talk(en, hpOf(en) < 40 ? 'low' : 'hurt'); else if (Gm.dealt > 20) { if (Math.random() < .6) talk(en, 'wall'); } else if (Gm.dealt < 1) talk(en, 'miss'); }
-  if (Gm.broke >= 5) { say(`ОБВАЛ! Знесено блоків: ${Gm.broke}` + (Gm.shooter === Gm.me ? `, +${gain} грн` : '')); haptic('heavy'); }
+  if (Gm.gunner) { say(Gm.gunner === me() ? 'Твою гармату збито! Поки що лише рогатка' : 'Гармату збито! У суперника лише рогатка'); haptic('heavy'); }
+  else if (Gm.broke >= 5) { say(`ОБВАЛ! Знесено блоків: ${Gm.broke}` + (Gm.shooter === Gm.me ? `, +${gain} грн` : '')); haptic('heavy'); }
   else if (Gm.dealt > 0) say(Gm.shooter === Gm.me ? (lost > 0 ? `Дістав! −${lost} начальнику, +${gain} грн` : `Стіни тріщать! +${gain} грн`) : lost > 0 ? `Твого начальника дістали: −${lost}`.replace('Твого', en === me() ? 'Твого' : 'Чужого') : `${s.name} б'є по стінах`); else if (Gm.shooter === Gm.me && !$('banner').classList.contains('on')) say(rnd(['Мимо, як премія', 'Вітер підвів', 'Майже!']));
   if (Gm.mode === 'online') { if (mine(s)) post('res', { f: Gm.P.map(enc), g: Gm.P.map((q) => q.gold), sl: Gm.P.map((q) => q.sealed), st: Gm.stat }, s.i); else { Gm.phase = 'hold'; ui(); return; } }
   const g = Gm; Gm.phase = 'pause'; setTimeout(() => { if (Gm === g && g.phase === 'pause') afterShot(); }, g.dealt > 0 || g.hp0.some((h, i) => h !== hpOf(g.P[i])) ? 1300 : 900);
@@ -384,8 +405,8 @@ function bestAim(o, wid, tgt) {
 }
 function botShoot() {
   if (!Gm || Gm.phase !== 'aim' || !Gm.P[Gm.shooter].bot) return; const pl = Gm.P[Gm.shooter], en = Gm.D[1 - pl.side];
-  const opts = WEAPONS.filter((w) => w.cost && costOf(pl, w) <= pl.gold && !['chair'].includes(w.id)), w = pl.sealed || !opts.length || Math.random() < .35 ? 'ball' : rnd(opts).id;
-  const b = bossOf(en), pipes = en.fort.map((q, i) => q && q.t === 'pipe' ? { x: cellX(en.side, Math.floor(i / ROWS)), y: i % ROWS + .5 } : null).filter(Boolean), t = pipes.length && Math.random() < .3 ? rnd(pipes) : b;
+  const opts = WEAPONS.filter((w) => w.cost && costOf(pl, w) <= pl.gold && !['chair'].includes(w.id)), w = locked(pl) || !opts.length || Math.random() < .35 ? 'ball' : rnd(opts).id;
+  const b = bossOf(en), pipes = en.fort.map((q, i) => q && q.t === 'pipe' ? { x: cellX(en.side, Math.floor(i / ROWS)), y: i % ROWS + .5 } : null).filter(Boolean), eg = gunOf(en), t = pipes.length && Math.random() < .3 ? rnd(pipes) : eg && Math.random() < .2 ? { x: cellX(en.side, eg.c), y: eg.r + .5 } : b;
   const q = bestAim(pl.side, w, t), e = pl.err; pl.err = Math.max(.03, pl.err * .88); pl.w = w;
   const a = Math.round(q.a + (Math.random() - .5) * 60 * e), p = Math.round(Math.max(30, Math.min(maxP(pl), q.p * (1 + (Math.random() - .5) * 1.6 * e)))), a0 = pl.a, p0 = pl.p, g = Gm; let k = 0;
   const iv = setInterval(() => { if (Gm !== g || Gm.phase !== 'aim') return clearInterval(iv); k++; pl.a = a0 + (a - a0) * k / 22; pl.p = p0 + (p - p0) * k / 22; if (k >= 22) { clearInterval(iv); pl.a = a; pl.p = p; setTimeout(() => { if (Gm === g && Gm.phase === 'aim' && Gm.P[Gm.shooter] === pl) { post('fire', { a, p, w, tg: Gm.D[1 - pl.side].i }, pl.i); doFire(a, p, w); } }, 350); } }, 40);
@@ -507,8 +528,8 @@ function hideToast() { $('toast').classList.remove('on'); }
 // ---------- камера й інтерфейс ----------
 let spying = 0;
 const aspect = () => { const f = $('field'); return f.clientWidth / Math.max(1, f.clientHeight); };
-function camFort(side) { const w = Math.max(9.6, 9.8 * aspect()); World.focus({ x: (side ? 1 : -1) * 8.5, y: 3.3, w, tilt: .16, yaw: 0 }); }
-function camWide() { const w = Math.max(27, 15 * aspect()); World.focus({ x: 0, y: Math.min(8.5, 2.3 + w / aspect() * .17), w, tilt: .17, yaw: 0 }); }
+function camFort(side) { const w = Math.max(9.6, 9.8 * aspect()); World.focus({ x: (side ? 1 : -1) * World.CX, y: 3.3, w, tilt: .16, yaw: 0 }); }
+function camWide() { const w = Math.max(24.2, 14.5 * aspect()); World.focus({ x: 0, y: Math.min(8.5, 2.3 + w / aspect() * .17), w, tilt: .17, yaw: 0 }); }
 function spyOff() { spying = 0; $('spy').textContent = '🔭 Оглянути'; }
 $('spy').onclick = () => { if (!Gm) return; spying = (spying + 1) % 3; if (spying === 1) { camFort(1 - me().side % 2); $('spy').textContent = '🔭 Чужа'; } else if (spying === 2) { Gm.phase === 'build' ? camWide() : camFort(me().side % 2); $('spy').textContent = Gm.phase === 'build' ? '🔭 Усе' : '🔭 Своя'; } else { Gm.phase === 'build' ? camFort(me().side) : camWide(); spyOff(); } };
 let sayT = 0; function say(t) { if (!$('coach').hidden) $('coach').hidden = true; $('banner').textContent = t; $('banner').classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => $('banner').classList.remove('on'), 2300); }
@@ -527,7 +548,7 @@ let stripKey = '';
 function ui() {
   if (!Gm) return; const m = me();
   for (const pl of Gm.P) { $('n' + pl.i).textContent = (pl.out ? '✖ ' : '') + pl.name + (tri() && pl === m ? ' (ти)' : ''); $('p' + pl.i).classList.toggle('dead', !!pl.out); $('p' + pl.i).classList.toggle('aim', tri() && Gm.phase === 'aim' && Gm.D[1] === pl); const h = hpOf(pl); $('h' + pl.i).style.width = h + '%'; $('h' + pl.i).style.background = h > 60 ? '#4fae32' : h > 30 ? '#ff9a1f' : '#e2352b'; $('p' + pl.i).classList.toggle('on', Gm.phase === 'aim' && Gm.shooter === pl.i); }
-  $('round').textContent = `раунд ${Math.min(ROUNDS, roundN() + 1)}/${ROUNDS}`;
+  $('round').textContent = `раунд ${Math.min(ROUNDS, roundN() + 1)}/${ROUNDS}`; $('shots').textContent = kStep() ? (kStep() > Gm.P.length ? '● ○' : '● ●') : '';
   $('wind').textContent = Gm.shooter === undefined ? '' : !Gm.wind ? 'штиль' : `вітер ${Gm.wind < 0 ? '← ' : ''}${Math.abs(Gm.wind)}${Gm.wind > 0 ? ' →' : ''}`;
   const b = ['build', 'wait', 'reveal'].includes(Gm.phase); if ($('buildP').hidden === b) { $('buildP').hidden = !b; $('fireP').hidden = b; World.resize(); b && !(tri() && Gm.phase === 'reveal') ? camFort(Gm.phase === 'reveal' ? 1 - Gm.me : m.side) : camWide(); $('buildP').dataset.lay = ''; }
   if (b) {
@@ -541,9 +562,9 @@ function ui() {
     $('fix').textContent = dmg.length ? `🔧 Залатати (${fc})` : '🔧 Все ціле'; $('fix').disabled = !act || !dmg.length || m.gold < 1; $('auto').disabled = !act; $('ready').disabled = !act;
   } else {
     const act = canAct(), s = Gm.shooter === undefined ? m : Gm.P[Gm.shooter], show = act ? m : m, w = WP[m.w];
-    $('fHint').innerHTML = `<b style="color:#ffcb2e;font-size:14px">${m.gold} грн</b> · ${m.sealed ? '🔒 Опломбовано: лише балон' : act && !gunOf(m) ? 'Гармати немає, стріляєш із рогатки' : w.d}`;
-    const key = 'f' + m.w + act + m.sealed + WEAPONS.map((q) => (m.gold >= costOf(m, q)) + (m.free[q.id] || 0)).join();
-    if (key !== stripKey) { stripKey = key; const sc = $('fStrip').scrollLeft; $('fStrip').innerHTML = WEAPONS.slice().sort((x, y) => (y.id === 'ball') - (x.id === 'ball') || (m.free[y.id] > 0) - (m.free[x.id] > 0)).map((q) => `<button class="it ${m.w === q.id ? 'sel' : ''} ${m.gold < costOf(m, q) || (m.sealed && q.cost) ? 'no' : ''}" data-t="${q.id}"><i>${q.e}</i>${q.name}<b>${m.free[q.id] > 0 ? '🎁 ' + m.free[q.id] : q.cost || '∞'}</b></button>`).join(''); $('fStrip').scrollLeft = sc; $('fStrip').querySelectorAll('button').forEach((x) => x.onclick = () => { const q = WP[x.dataset.t]; if (m.sealed && q.cost) { say('Зброю опломбовано'); SFX.no(); return; } if (costOf(m, q) > m.gold) { say('Не вистачає грошей'); SFX.no(); return; } m.w = q.id; SFX.put(); aimChanged(); }); }
+    $('fHint').innerHTML = `<b style="color:#ffcb2e;font-size:14px">${m.gold} грн</b> · ${m.sealed ? '🔒 Опломбовано: лише балон' : act && !gunOf(m) ? 'Гармати немає: рогатка й лише балони' : w.d}`;
+    const key = 'f' + m.w + act + !!locked(m) + WEAPONS.map((q) => (m.gold >= costOf(m, q)) + (m.free[q.id] || 0)).join();
+    if (key !== stripKey) { stripKey = key; const sc = $('fStrip').scrollLeft; $('fStrip').innerHTML = WEAPONS.slice().sort((x, y) => (y.id === 'ball') - (x.id === 'ball') || (m.free[y.id] > 0) - (m.free[x.id] > 0)).map((q) => `<button class="it ${m.w === q.id ? 'sel' : ''} ${m.gold < costOf(m, q) || (locked(m) && q.cost) ? 'no' : ''}" data-t="${q.id}"><i>${q.e}</i>${q.name}<b>${m.free[q.id] > 0 ? '🎁 ' + m.free[q.id] : q.cost || '∞'}</b></button>`).join(''); $('fStrip').scrollLeft = sc; $('fStrip').querySelectorAll('button').forEach((x) => x.onclick = () => { const q = WP[x.dataset.t]; if (locked(m) && q.cost) { say(m.sealed ? 'Зброю опломбовано' : 'Без гармати лише балони'); SFX.no(); return; } if (costOf(m, q) > m.gold) { say('Не вистачає грошей'); SFX.no(); return; } m.w = q.id; SFX.put(); aimChanged(); }); }
     const a = Math.round(s.a); $('ang').textContent = (s.side === 1 ? 180 - a : a) + '°'; $('pow').textContent = Math.round(s.p);
     $('fireP').querySelectorAll('.ctl button').forEach((x) => { x.disabled = !act; }); $('fire').disabled = !act; $('fire').textContent = act ? 'ВОГОНЬ!' : Gm.phase === 'aim' ? (tri() ? `Хід: ${s.name}` : 'Хід суперника') : '…';
   }
@@ -595,11 +616,11 @@ function frame(now) {
       while (acc >= 1 && Gm && ['fly', 'settle'].includes(Gm.phase)) {
         acc--; if (Gm.phase === 'fly') flyStep(); runQueue();
         if (Gm.phase === 'fly' && !Gm.projs.length) { Gm.phase = 'settle'; Gm.settle = 0; ui(); }
-        if (Gm.phase === 'settle') { Gm.settle++; if (Gm.settle === 14 || (Gm.settle > 14 && Gm.settle % 24 === 0)) { let m = false; for (const pl of Gm.P) m = collapse(pl) || m; if (m) { Gm.settle = 15; SFX.crash(); } ui(); } if (Gm.settle > 75 && !Gm.queue.length) { finishShot(); break; } }
+        if (Gm.phase === 'settle') { Gm.settle++; if (Gm.settle === 12) aftermath(); if (Gm.settle === 14 || (Gm.settle > 14 && Gm.settle % 24 === 0)) { let m = false; for (const pl of Gm.P) m = collapse(pl) || m; if (m) { Gm.settle = 15; SFX.crash(); } ui(); } if (Gm.settle > 75 && !Gm.queue.length) { finishShot(); break; } }
       }
       const p = Gm && Gm.projs && Gm.projs[0];
       if (Gm && !spying && p) { const w = Math.max(17, 13 * aspect()); World.focus({ x: Math.max(-6, Math.min(6, p.x * .8)), y: Math.max(4.5, p.y * .75 + 1), w }); }
-      else if (Gm && Gm.phase === 'settle' && !spying) { const w = Math.max(14, 11 * aspect()); World.focus({ x: (Gm.P[Gm.shooter].side ? -1 : 1) * 6.6, y: 3.8, w }); }
+      else if (Gm && Gm.phase === 'settle' && !spying) { const w = Math.max(14, 11 * aspect()); World.focus({ x: (Gm.P[Gm.shooter].side ? -1 : 1) * 5.8, y: 3.8, w }); }
     } else {
       acc = 0;
       if (Gm.phase === 'reveal') { Gm.rev += dt; if (Gm.rev > (roundN() ? 1.4 : 2.4)) nextStep(); }
@@ -617,14 +638,14 @@ function frame(now) {
     // чужу фортецю під час будівництва першого раунду не видно
     const hide = ['build', 'wait'].includes(Gm.phase) && (tri() || roundN() === 0);
     World.syncForts(Gm.P.map((q) => ({ fort: q.fort, slot: (hide && q.i !== Gm.me) || (q.gone && !q.fort) ? -1 : q.side, team: q.i })));
-    for (const pl of Gm.P) { const g = gunOf(pl); if (g) World.aimBarrel(g.cell, (tri() && pl.side === 1 ? 180 - pl.a : pl.a) * Math.PI / 180); }
+    for (const pl of Gm.P) for (const g of pl.fort) { if (g && g.t === 'gun') World.aimBarrel(g, (tri() && pl.side === 1 ? 180 - pl.a : pl.a) * Math.PI / 180); }
     World.syncShots(Gm.projs.map((p) => { return p; }));
     if (canAct()) { const m = me(), s = launch(m.side, m.a, m.p, m.w)[0], pts = []; const far = m.scope || Gm.tut, N = far ? 200 : 42, st = far ? 9 : 4; for (let i = 0; i < N; i++) { if (stepShot(s, Gm.wind, true)) break; if (i % st === 0) pts.push({ x: s.x, y: s.y }); } World.setAim(pts); } else World.setAim(null);
   } else if (demoF) { World.syncForts(demoF.map((fort, i) => ({ fort, slot: i, team: i }))); World.syncShots([]); World.focus({ yaw: Math.sin(now / 5000) * .22 }); }
   World.render(dt, { wind: Gm && Gm.wind });
   requestAnimationFrame(frame);
 }
-World.init($('c')); demo(); World.focus({}, true); window.addEventListener('resize', () => { World.resize(); if (Gm) { ['build', 'wait'].includes(Gm.phase) ? camFort(me().side) : camWide(); } });
+World.init($('c')); demo(); World.focus({}, true); if (window.ResizeObserver) new ResizeObserver(() => World.resize()).observe($('field')); window.addEventListener('resize', () => { World.resize(); if (Gm) { ['build', 'wait'].includes(Gm.phase) ? camFort(me().side) : camWide(); } });
 Net.guard(() => Gm && Gm.phase !== 'over', () => {
   if ($('toast').classList.contains('on') && !Gm) return false;
   if (!Gm) return false;
@@ -632,6 +653,6 @@ Net.guard(() => Gm && Gm.phase !== 'over', () => {
   toast('Вийти з бою?', [['Граю далі', '#4fae32', null], ['Вийти', '#e2352b', () => $('quit').onclick()]]);
   return true;
 });
-Net.connect('forts-3', onMsg).then((n) => { net = n; drawLobby(); const beat = () => { n.send('lob', { n: n.me.name, b: (Gm && Gm.phase !== 'over') || room || joined ? 1 : 0 }); if (!Gm) drawLobby(); }; beat(); setInterval(beat, 3000); });
+Net.connect('forts-5', onMsg).then((n) => { net = n; drawLobby(); const beat = () => { n.send('lob', { n: n.me.name, b: (Gm && Gm.phase !== 'over') || room || joined ? 1 : 0 }); if (!Gm) drawLobby(); }; beat(); setInterval(beat, 3000); });
 Rating.load('forts').then(menuTop);
 requestAnimationFrame(frame);
